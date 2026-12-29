@@ -1,0 +1,589 @@
+﻿<!DOCTYPE html>
+
+<html lang="zh-CN"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>乐乐声场 · Lele Pulse</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&amp;family=Outfit:wght@500;600;700;800&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;family=Public+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            "primary": "#FF5D5D",
+            "background-light": "#f8f5f5",
+            "background-dark": "#230f0f",
+          },
+          fontFamily: {
+            "display": ["Public Sans"]
+          },
+          borderRadius: {"DEFAULT": "0.5rem", "lg": "1rem", "xl": "1.5rem", "full": "9999px"},
+        },
+      },
+    }
+  </script>
+<style>
+    :root {
+      --canvas-cream: #FFF9EE;
+      --ink-charcoal: #1E1B24;
+      --warm-slate: #5C5568;
+      --electric-teal: #18A89B;
+      --sunburst-mustard: #F5C438;
+    }
+    body {
+      font-family: 'Plus Jakarta Sans', 'Public Sans', system-ui, sans-serif;
+      background-color: var(--canvas-cream);
+      color: var(--ink-charcoal);
+    }
+    .font-headline {
+      font-family: 'Outfit', 'Public Sans', sans-serif;
+    }
+    .font-mono-tabular {
+      font-family: 'JetBrains Mono', monospace;
+      font-variant-numeric: tabular-nums;
+    }
+    .memphis-border {
+      border: 2px solid var(--ink-charcoal);
+    }
+    .memphis-shadow {
+      box-shadow: 3px 3px 0px var(--ink-charcoal);
+    }
+    .memphis-shadow-sm {
+      box-shadow: 2px 2px 0px var(--ink-charcoal);
+    }
+    .memphis-dot-pattern {
+      background-image: radial-gradient(var(--ink-charcoal) 1px, transparent 1px);
+      background-size: 12px 12px;
+    }
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 500, 'GRAD' 0, 'opsz' 20;
+    }
+    .icon-filled {
+      font-variation-settings: 'FILL' 1, 'wght' 500, 'GRAD' 0, 'opsz' 20;
+    }
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(30, 27, 36, 0.18);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(30, 27, 36, 0.35);
+    }
+  </style>
+</head>
+<body class="bg-background-light min-h-screen flex items-center justify-center p-0 md:p-4 antialiased selection:bg-primary selection:text-white">
+<!-- Desktop Native Application Window (1440x900) -->
+<div class="w-full max-w-[1440px] h-[900px] bg-[#FFF9EE] memphis-border rounded-xl overflow-hidden flex flex-col relative shadow-2xl">
+<!-- 1. Top Horizontal Bar (First F Stroke) -->
+<header class="h-16 px-5 bg-white border-b-2 border-[#1E1B24] flex items-center justify-between gap-4 shrink-0 z-20">
+<!-- Far Left: Minimalist monoline smiling-wave brand icon + Title -->
+<div class="flex items-center gap-3 shrink-0">
+<div class="w-9 h-9 rounded-lg bg-primary memphis-border memphis-shadow-sm flex items-center justify-center text-white">
+<svg fill="none" height="22" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" viewbox="0 0 24 24" width="22">
+<path d="M4 12c2-4 4-4 6 0s4 4 6 0 4-4 4 0"></path>
+<path d="M7 16.5c1.5 1.5 3.5 2 5 2s3.5-.5 5-2"></path>
+</svg>
+</div>
+<div class="flex flex-col">
+<span class="font-headline font-extrabold text-lg tracking-tight text-[#1E1B24] leading-none">乐乐声场</span>
+<span class="font-mono-tabular text-[10px] text-[#5C5568] tracking-wider uppercase mt-0.5">LELE PULSE STUDIO</span>
+</div>
+</div>
+<!-- Center: Prominent real-time Trie prefix search input bar + hit-count badge -->
+<div class="flex-1 max-w-md mx-2">
+<div class="relative flex items-center">
+<span class="material-symbols-outlined absolute left-3 text-[#5C5568] text-[20px]">search</span>
+<input class="w-full h-10 pl-10 pr-24 bg-[#FFF9EE] border-2 border-[#1E1B24] rounded-lg text-sm text-[#1E1B24] placeholder-[#5C5568]/70 focus:outline-none focus:ring-2 focus:ring-primary/40 transition-all" id="trieSearchInput" placeholder="实时前缀检索曲名 / 歌手 / 专辑..." type="text"/>
+<span class="absolute right-2 px-2 py-0.5 rounded bg-[#F5C438] border border-[#1E1B24] font-mono-tabular text-[11px] font-semibold text-[#1E1B24]" id="hitCountBadge">
+            6 首命中
+          </span>
+</div>
+</div>
+<!-- Right: Compact control group -->
+<div class="flex items-center gap-2.5 shrink-0">
+<!-- Import Directory Primary -->
+<button class="h-9 px-3.5 rounded-lg bg-primary text-white font-semibold text-xs memphis-border memphis-shadow-sm hover:translate-y-[-1px] active:translate-y-[1px] transition-all flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[16px]">create_new_folder</span>
+<span>导入目录</span>
+</button>
+<!-- Add File Secondary -->
+<button class="h-9 px-3 rounded-lg bg-white text-[#1E1B24] font-semibold text-xs memphis-border hover:bg-[#FFF9EE] active:scale-95 transition-all flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[16px]">audio_file</span>
+<span>添加文件</span>
+</button>
+<div class="h-5 w-[1.5px] bg-[#1E1B24]/15 mx-0.5"></div>
+<!-- 5-dot art style switcher pill strip -->
+<div class="flex items-center bg-[#FFF9EE] border-2 border-[#1E1B24] rounded-full p-0.5 gap-0.5" id="styleSwitcher" title="艺术风格切换">
+<button class="style-pill px-2.5 py-1 rounded-full text-[11px] font-bold bg-[#1E1B24] text-white flex items-center gap-1 transition-all" data-style="memphis">
+<span class="w-2 h-2 rounded-full bg-primary"></span>
+<span>孟菲斯</span>
+</button>
+<button class="style-pill px-2 py-1 rounded-full text-[11px] font-medium text-[#5C5568] hover:text-[#1E1B24] flex items-center gap-1 transition-all" data-style="swiss">
+<span class="w-2 h-2 rounded-full bg-[#D62828]"></span>
+<span>瑞士</span>
+</button>
+<button class="style-pill px-2 py-1 rounded-full text-[11px] font-medium text-[#5C5568] hover:text-[#1E1B24] flex items-center gap-1 transition-all" data-style="bauhaus">
+<span class="w-2 h-2 rounded-full bg-[#1D54C8]"></span>
+<span>几何</span>
+</button>
+<button class="style-pill px-2 py-1 rounded-full text-[11px] font-medium text-[#5C5568] hover:text-[#1E1B24] flex items-center gap-1 transition-all" data-style="wabisabi">
+<span class="w-2 h-2 rounded-full bg-[#9C5E44]"></span>
+<span>侘寂</span>
+</button>
+<button class="style-pill px-2 py-1 rounded-full text-[11px] font-medium text-[#5C5568] hover:text-[#1E1B24] flex items-center gap-1 transition-all" data-style="watercolor">
+<span class="w-2 h-2 rounded-full bg-[#2D7D9A]"></span>
+<span>水彩</span>
+</button>
+</div>
+<!-- 3-way view mode toggle -->
+<div class="flex items-center bg-[#FFF9EE] border-2 border-[#1E1B24] rounded-lg p-0.5 text-[11px] font-semibold" id="viewModeToggle">
+<button class="view-btn px-2.5 py-1 rounded-md bg-white border border-[#1E1B24] text-[#1E1B24] shadow-xs">F型列表</button>
+<button class="view-btn px-2.5 py-1 rounded-md text-[#5C5568] hover:text-[#1E1B24]">网格</button>
+<button class="view-btn px-2.5 py-1 rounded-md text-[#5C5568] hover:text-[#1E1B24]">Z型展陈</button>
+</div>
+<!-- Database settings icon button -->
+<button class="w-9 h-9 rounded-lg bg-white border-2 border-[#1E1B24] flex items-center justify-center text-[#1E1B24] hover:bg-[#FFF9EE] active:scale-95 transition-all" title="数据库设置">
+<span class="material-symbols-outlined text-[19px]">settings</span>
+</button>
+</div>
+</header>
+<!-- Main Workspace Body -->
+<div class="flex flex-1 overflow-hidden">
+<!-- 2. Left Vertical Spine Sidebar (F Vertical Anchor) -->
+<aside class="w-60 bg-[#FFF9EE] border-r-2 border-[#1E1B24] flex flex-col justify-between py-5 px-3.5 shrink-0 select-none">
+<div class="space-y-6">
+<!-- Primary Local Library -->
+<div>
+<div class="px-2.5 mb-2 text-[11px] font-bold tracking-wider text-[#5C5568] uppercase">本地媒体库</div>
+<button class="w-full flex items-center justify-between px-3 py-2.5 rounded-lg bg-white border-2 border-[#1E1B24] memphis-shadow-sm text-[#1E1B24] font-bold text-sm">
+<div class="flex items-center gap-2.5">
+<span class="material-symbols-outlined text-primary text-[20px]">library_music</span>
+<span>本地曲库</span>
+</div>
+<span class="font-mono-tabular text-xs px-2 py-0.5 rounded-full bg-primary/15 text-primary font-semibold">248</span>
+</button>
+</div>
+<!-- System Playlists -->
+<div>
+<div class="px-2.5 mb-2 text-[11px] font-bold tracking-wider text-[#5C5568] uppercase">系统歌单</div>
+<div class="space-y-1">
+<button class="w-full flex items-center justify-between px-3 py-2 rounded-lg text-[#5C5568] hover:bg-white hover:text-[#1E1B24] text-sm font-medium transition-colors">
+<div class="flex items-center gap-2.5">
+<span class="material-symbols-outlined icon-filled text-primary text-[18px]">favorite</span>
+<span>我喜欢的音乐</span>
+</div>
+<span class="font-mono-tabular text-xs text-[#5C5568]">42</span>
+</button>
+<button class="w-full flex items-center justify-between px-3 py-2 rounded-lg text-[#5C5568] hover:bg-white hover:text-[#1E1B24] text-sm font-medium transition-colors">
+<div class="flex items-center gap-2.5">
+<span class="material-symbols-outlined text-[#18A89B] text-[18px]">schedule</span>
+<span>最近播放</span>
+</div>
+<span class="font-mono-tabular text-xs text-[#5C5568]">18</span>
+</button>
+</div>
+</div>
+<!-- Custom Playlists -->
+<div>
+<div class="px-2.5 mb-2 text-[11px] font-bold tracking-wider text-[#5C5568] uppercase">自建歌单</div>
+<div class="space-y-1">
+<button class="w-full flex items-center justify-between px-3 py-2 rounded-lg text-[#5C5568] hover:bg-white hover:text-[#1E1B24] text-sm font-medium transition-colors">
+<div class="flex items-center gap-2.5">
+<span class="w-2.5 h-2.5 rounded-full bg-[#1E1B24] border border-[#1E1B24]"></span>
+<span>深夜黑胶</span>
+</div>
+<span class="font-mono-tabular text-xs text-[#5C5568]">34</span>
+</button>
+<button class="w-full flex items-center justify-between px-3 py-2 rounded-lg text-[#5C5568] hover:bg-white hover:text-[#1E1B24] text-sm font-medium transition-colors">
+<div class="flex items-center gap-2.5">
+<span class="w-2.5 h-2.5 rounded-full bg-[#F5C438] border border-[#1E1B24]"></span>
+<span>晨间原声</span>
+</div>
+<span class="font-mono-tabular text-xs text-[#5C5568]">27</span>
+</button>
+<button class="w-full flex items-center justify-between px-3 py-2 rounded-lg text-[#5C5568] hover:bg-white hover:text-[#1E1B24] text-sm font-medium transition-colors">
+<div class="flex items-center gap-2.5">
+<span class="w-2.5 h-2.5 rounded-full bg-[#18A89B] border border-[#1E1B24]"></span>
+<span>工作室白噪</span>
+</div>
+<span class="font-mono-tabular text-xs text-[#5C5568]">15</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Pinned "+ 新建歌单" button at bottom -->
+<button class="w-full py-2.5 px-3 rounded-lg border-2 border-dashed border-[#1E1B24]/40 hover:border-[#1E1B24] hover:bg-white text-[#1E1B24] font-semibold text-sm flex items-center justify-center gap-1.5 transition-all">
+<span class="material-symbols-outlined text-[18px]">add</span>
+<span>新建歌单</span>
+</button>
+</aside>
+<!-- Main Content Canvas -->
+<main class="flex-1 flex flex-col overflow-y-auto pb-28 bg-[#FFF9EE] relative">
+<!-- Subtle Memphis geometric accent in top-right corner -->
+<div class="absolute top-4 right-6 w-24 h-24 memphis-dot-pattern opacity-20 pointer-events-none"></div>
+<!-- 3. Hero Summary Band (Second F Stroke) -->
+<section class="px-8 pt-7 pb-5 border-b-2 border-[#1E1B24]/15 bg-white/60">
+<div class="flex items-center justify-between gap-6">
+<div class="flex items-center gap-5">
+<!-- Square geometric album artwork thumbnail -->
+<div class="w-24 h-24 rounded-xl memphis-border memphis-shadow overflow-hidden shrink-0 bg-[#F5C438]">
+<img class="w-full h-full object-cover" data-alt="A bold Memphis pop-art geometric album cover illustration featuring overlapping circles, zigzags, and halftone dots in coral red, electric teal, sunburst mustard, and ink charcoal on a warm cream paper background, clean flat editorial print aesthetic, high contrast, no text." src="https://lh3.googleusercontent.com/aida-public/AB6AXuB79xEDb5-yaoqVGa-P-Tf_I9mdVUOMkOUpqmNzVUIirb1wblnVekC3KxfIkp6eaeehWwjBHFHNYt6cnp7xgkRIxjrJFkQ3JMI4yDq0E-Hh8iwgLHVgavjkymLopeiGC9ZXtFyUvS6RbcL0GrknMbMxblDjqFQqdHKg2CpC1BAoobqWyBVkjJOEUCwDfVzz179RHuamLKSkiRyBduuafQylZRYP5EI8_HR-YRHSsefMgWhsMMwa2_r-IwdyGkrXsg"/>
+</div>
+<!-- Title & Metadata -->
+<div class="space-y-2">
+<div class="flex items-center gap-3">
+<h1 class="font-headline font-extrabold text-3xl text-[#1E1B24] tracking-tight">本地曲库</h1>
+<span class="px-2.5 py-0.5 rounded-full bg-[#FFF9EE] border border-[#1E1B24] text-[11px] font-semibold text-[#5C5568] flex items-center gap-1">
+<span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
+<span>2 个文件缺失</span>
+</span>
+</div>
+<p class="text-sm text-[#5C5568] font-medium">
+                  248 首本地无损曲目 · 总时长 <span class="font-mono-tabular text-[#1E1B24] font-semibold">16小时 42分</span>
+</p>
+<!-- Horizontal Action Buttons -->
+<div class="flex items-center gap-2.5 pt-1">
+<button class="h-9 px-4 rounded-lg bg-primary text-white font-bold text-xs memphis-border memphis-shadow-sm hover:translate-y-[-1px] active:translate-y-[1px] transition-all flex items-center gap-1.5">
+<span class="material-symbols-outlined icon-filled text-[18px]">play_arrow</span>
+<span>播放全部</span>
+</button>
+<button class="h-9 px-3.5 rounded-lg bg-white text-[#1E1B24] font-semibold text-xs memphis-border hover:bg-[#FFF9EE] active:scale-95 transition-all flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[16px]">refresh</span>
+<span>重新扫描</span>
+</button>
+<button class="h-9 px-3 rounded-lg text-[#5C5568] hover:text-[#1E1B24] hover:bg-white/80 font-semibold text-xs transition-all flex items-center gap-1">
+<span class="material-symbols-outlined text-[16px]">cleaning_services</span>
+<span>清理缺失</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+<!-- Slim background scan progress bar -->
+<div class="mt-5 flex items-center gap-3">
+<div class="flex-1 h-2 bg-white border border-[#1E1B24] rounded-full overflow-hidden">
+<div class="h-full bg-[#18A89B] w-[84%] rounded-full"></div>
+</div>
+<span class="font-mono-tabular text-[11px] font-semibold text-[#5C5568] shrink-0">
+              后台索引扫描中 · 84%
+            </span>
+</div>
+</section>
+<!-- 4. Main Scannable Track Table (Primary Content Area) -->
+<section class="px-8 py-5 flex-1">
+<div class="bg-white memphis-border rounded-xl overflow-hidden memphis-shadow-sm">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="border-b-2 border-[#1E1B24] bg-[#FFF9EE] text-[11px] font-bold uppercase tracking-wider text-[#5C5568]">
+<th class="py-3 pl-5 pr-3 w-14">#</th>
+<th class="py-3 px-3">曲目 / 艺术家</th>
+<th class="py-3 px-3">专辑</th>
+<th class="py-3 px-3 w-28">格式</th>
+<th class="py-3 px-3 w-24 text-right">时长</th>
+<th class="py-3 pl-3 pr-5 w-44 text-right">操作</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-[#1E1B24]/10 text-sm" id="trackTableBody">
+<!-- Track 01 (Active / Playing) -->
+<tr class="track-row group bg-primary/5 hover:bg-primary/10 transition-colors cursor-pointer" data-artist="坂本龙一" data-duration="04:42" data-title="Merry Christmas Mr. Lawrence">
+<td class="py-3.5 pl-5 pr-3 font-mono-tabular text-xs font-bold text-primary">01</td>
+<td class="py-3.5 px-3">
+<div class="flex items-center gap-3.5">
+<img class="w-10 h-10 rounded-md border border-[#1E1B24] object-cover shrink-0" data-alt="Minimalist editorial album cover art with a stark winter pine silhouette against a warm cream sky and subtle coral geometric sun, Memphis-meets-Japanese print aesthetic, crisp clean lines." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBTm9Dh3fwYZPUj-7COYKCr0fTBnnVMiORK8O2bH83ICL-gMQPhp5VmLK8FFKSz-pUY0j92IT2bS63t-7DWk_bC11WRvPfA4Dt9vBaHxCP03mZKbFMSKoWxFQhdtMOmYsYFBSNr2AkJrwL-HidIx5Q2PakrvRRFpSWGCSRbczcbOsLcex-t5ZjfJmt_Se56vKFmAXGvHm60sUFL2AS-x9B29EiGYUAh2i0QRua5AvwGsQoqmzGpra3pUXLOaMq4TA"/>
+<div>
+<div class="font-bold text-[#1E1B24] group-hover:text-primary transition-colors">Merry Christmas Mr. Lawrence</div>
+<div class="text-xs text-[#5C5568]">坂本龙一</div>
+</div>
+</div>
+</td>
+<td class="py-3.5 px-3 text-[#5C5568] text-xs font-medium">1996</td>
+<td class="py-3.5 px-3">
+<span class="px-2 py-0.5 rounded bg-[#18A89B]/15 text-[#18A89B] border border-[#18A89B]/40 font-mono-tabular text-[11px] font-bold">FLAC</span>
+</td>
+<td class="py-3.5 px-3 text-right font-mono-tabular text-xs text-[#1E1B24] font-medium">04:42</td>
+<td class="py-3.5 pl-3 pr-5 text-right">
+<div class="inline-flex items-center gap-1 opacity-80 group-hover:opacity-100">
+<button class="p-1.5 rounded hover:bg-white text-primary" title="播放"><span class="material-symbols-outlined icon-filled text-[18px]">play_arrow</span></button>
+<button class="p-1.5 rounded hover:bg-white text-[#5C5568] hover:text-[#1E1B24]" title="下一首播放"><span class="material-symbols-outlined text-[18px]">playlist_play</span></button>
+<button class="p-1.5 rounded hover:bg-white text-primary" title="喜欢"><span class="material-symbols-outlined icon-filled text-[18px]">favorite</span></button>
+<button class="p-1.5 rounded hover:bg-white text-[#5C5568] hover:text-[#1E1B24]" title="添加到歌单"><span class="material-symbols-outlined text-[18px]">playlist_add</span></button>
+<button class="p-1.5 rounded hover:bg-white text-[#5C5568] hover:text-primary" title="移除"><span class="material-symbols-outlined text-[18px]">delete</span></button>
+</div>
+</td>
+</tr>
+<!-- Track 02 -->
+<tr class="track-row group hover:bg-[#FFF9EE] transition-colors cursor-pointer" data-artist="万能青年旅店" data-duration="05:44" data-title="杀死那个石家庄人">
+<td class="py-3.5 pl-5 pr-3 font-mono-tabular text-xs text-[#5C5568]">02</td>
+<td class="py-3.5 px-3">
+<div class="flex items-center gap-3.5">
+<img class="w-10 h-10 rounded-md border border-[#1E1B24] object-cover shrink-0" data-alt="Modern editorial illustration of an industrial brick chimney and geometric clouds in muted charcoal, mustard yellow, and cream tones, clean flat vector print style." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBw3rza6Rsc28zshL_48VC56U-BTygSAZNHavp6r3Fm5ilx7t24zvT0aSEPj0fiEdy2V6s2pcOmVpqPvMbad7lePFTvjfA4T54f4OLgfTgD_2OC3-OGpn_0awyzgK3lJwKxHPDhFJDsnb6ZeslOcboNK6uXDHhJJL6w9lGMfIXSc1pm8B4ufXs_z8lr1lKDYu3Q5cRAarQi-jgJgVW5-sj2lyzOoBF5vEOxJTLX5WF6KGwIOkbyGudz05DcydgvVQ"/>
+<div>
+<div class="font-bold text-[#1E1B24] group-hover:text-primary transition-colors">杀死那个石家庄人</div>
+<div class="text-xs text-[#5C5568]">万能青年旅店</div>
+</div>
+</div>
+</td>
+<td class="py-3.5 px-3 text-[#5C5568] text-xs font-medium">万能青年旅店</td>
+<td class="py-3.5 px-3">
+<span class="px-2 py-0.5 rounded bg-[#18A89B]/15 text-[#18A89B] border border-[#18A89B]/40 font-mono-tabular text-[11px] font-bold">FLAC</span>
+</td>
+<td class="py-3.5 px-3 text-right font-mono-tabular text-xs text-[#5C5568]">05:44</td>
+<td class="py-3.5 pl-3 pr-5 text-right">
+<div class="inline-flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+<button class="p-1.5 rounded hover:bg-white text-[#1E1B24]" title="播放"><span class="material-symbols-outlined text-[18px]">play_arrow</span></button>
+<button class="p-1.5 rounded hover:bg-white text-[#5C5568] hover:text-[#1E1B24]" title="下一首播放"><span class="material-symbols-outlined text-[18px]">playlist_play</span></button>
+<button class="p-1.5 rounded hover:bg-white text-[#5C5568] hover:text-primary" title="喜欢"><span class="material-symbols-outlined text-[18px]">favorite</span></button>
+<button class="p-1.5 rounded hover:bg-white text-[#5C5568] hover:text-[#1E1B24]" title="添加到歌单"><span class="material-symbols-outlined text-[18px]">playlist_add</span></button>
+<button class="p-1.5 rounded hover:bg-white text-[#5C5568] hover:text-primary" title="移除"><span class="material-symbols-outlined text-[18px]">delete</span></button>
+</div>
+</td>
+</tr>
+<!-- Track 03 -->
+<tr class="track-row group hover:bg-[#FFF9EE] transition-colors cursor-pointer" data-artist="久石让" data-duration="06:26" data-title="Summer">
+<td class="py-3.5 pl-5 pr-3 font-mono-tabular text-xs text-[#5C5568]">03</td>
+<td class="py-3.5 px-3">
+<div class="flex items-center gap-3.5">
+<img class="w-10 h-10 rounded-md border border-[#1E1B24] object-cover shrink-0" data-alt="Bright summer geometric artwork featuring a vibrant sunburst mustard circle, teal ocean waves, and warm cream sky in a crisp Memphis pop-art print style." src="https://lh3.googleusercontent.com/aida-public/AB6AXuB1A5oEJ2pvcXtMzu3TOXpdTvKdcs0RhZqQanqaeWoP4UY1SrjftqAGVEe3GcNf2b-IAdHuZQIgyVN245QbXK6Pqeb_sdtGWr5mCTApz4jeNcwHVcM52hVBDwX70jGqsSca4pYneOn7Bjb1EXUt9fJ2vxQdhNXwiaILlSy2RrbZRaPZ03kYHf5MMuxeCDnRmibEQ4-YQgpK45PiCH4vjzqiJmAOdvPm47FuZHitkGrhfKnIa8J1I53MWqmZFgIn3w"/>
+<div>
+<div class="font-bold text-[#1E1B24] group-hover:text-primary transition-colors">Summer</div>
+<div class="text-xs text-[#5C5568]">久石让</div>
+</div>
+</div>
+</td>
+<td class="py-3.5 px-3 text-[#5C5568] text-xs font-medium">菊次郎的夏天 Original Soundtrack</td>
+<td class="py-3.5 px-3">
+<span class="px-2 py-0.5 rounded bg-[#F5C438]/25 text-[#1E1B24] border border-[#1E1B24]/30 font-mono-tabular text-[11px] font-bold">WAV</span>
+</td>
+<td class="py-3.5 px-3 text-right font-mono-tabular text-xs text-[#5C5568]">06:26</td>
+<td class="py-3.5 pl-3 pr-5 text-right">
+<div class="inline-flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+<button class="p-1.5 rounded hover:bg-white text-[#1E1B24]" title="播放"><span class="material-symbols-outlined text-[18px]">play_arrow</span></button>
+<button class="p-1.5 rounded hover:bg-white text-[#5C5568] hover:text-[#1E1B24]" title="下一首播放"><span class="material-symbols-outlined text-[18px]">playlist_play</span></button>
+<button class="p-1.5 rounded hover:bg-white text-[#5C5568] hover:text-primary" title="喜欢"><span class="material-symbols-outlined text-[18px]">favorite</span></button>
+<button class="p-1.5 rounded hover:bg-white text-[#5C5568] hover:text-[#1E1B24]" title="添加到歌单"><span class="material-symbols-outlined text-[18px]">playlist_add</span></button>
+<button class="p-1.5 rounded hover:bg-white text-[#5C5568] hover:text-primary" title="移除"><span class="material-symbols-outlined text-[18px]">delete</span></button>
+</div>
+</td>
+</tr>
+<!-- Track 04 -->
+<tr class="track-row group hover:bg-[#FFF9EE] transition-colors cursor-pointer" data-artist="陈绮贞" data-duration="04:04" data-title="旅行的意义">
+<td class="py-3.5 pl-5 pr-3 font-mono-tabular text-xs text-[#5C5568]">04</td>
+<td class="py-3.5 px-3">
+<div class="flex items-center gap-3.5">
+<img class="w-10 h-10 rounded-md border border-[#1E1B24] object-cover shrink-0" data-alt="Editorial travel-inspired album cover with a minimalist compass rose, delicate dashed flight path, and warm coral accents on cream paper, clean indie pop aesthetic." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBiqbfqh6zKfVF2ltt12Mp4kHKcgPdWSYiMKNVG32pkdc-7iixcUpcs1aKWmhozCCb_gFvy5W6zSXw26ggokz5GVcDhUicaEFw10i2Ke3aixZKOadT66x4oZsvFAkgizpY47cpN4SAIZj1B2efUlqEu3Spj2XPXG8n0yzBiFbnJoFlU26y_XATprBhsFoGj5Co87w2J_xqqystToD9I1aYQFAU1rzQcoSpX84J4mceMaVydKbvL1GnKAJUsn25KPA"/>
+<div>
+<div class="font-bold text-[#1E1B24] group-hover:text-primary transition-colors">旅行的意义</div>
+<div class="text-xs text-[#5C5568]">陈绮贞</div>
+</div>
+</div>
+</td>
+<td class="py-3.5 px-3 text-[#5C5568] text-xs font-medium">华丽的冒险</td>
+<td class="py-3.5 px-3">
+<span class="px-2 py-0.5 rounded bg-[#18A89B]/15 text-[#18A89B] border border-[#18A89B]/40 font-mono-tabular text-[11px] font-bold">FLAC</span>
+</td>
+<td class="py-3.5 px-3 text-right font-mono-tabular text-xs text-[#5C5568]">04:04</td>
+<td class="py-3.5 pl-3 pr-5 text-right">
+<div class="inline-flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+<button class="p-1.5 rounded hover:bg-white text-[#1E1B24]" title="播放"><span class="material-symbols-outlined text-[18px]">play_arrow</span></button>
+<button class="p-1.5 rounded hover:bg-white text-[#5C5568] hover:text-[#1E1B24]" title="下一首播放"><span class="material-symbols-outlined text-[18px]">playlist_play</span></button>
+<button class="p-1.5 rounded hover:bg-white text-[#5C5568] hover:text-primary" title="喜欢"><span class="material-symbols-outlined text-[18px]">favorite</span></button>
+<button class="p-1.5 rounded hover:bg-white text-[#5C5568] hover:text-[#1E1B24]" title="添加到歌单"><span class="material-symbols-outlined text-[18px]">playlist_add</span></button>
+<button class="p-1.5 rounded hover:bg-white text-[#5C5568] hover:text-primary" title="移除"><span class="material-symbols-outlined text-[18px]">delete</span></button>
+</div>
+</td>
+</tr>
+<!-- Track 05 -->
+<tr class="track-row group hover:bg-[#FFF9EE] transition-colors cursor-pointer" data-artist="宇多田光" data-duration="04:17" data-title="First Love">
+<td class="py-3.5 pl-5 pr-3 font-mono-tabular text-xs text-[#5C5568]">05</td>
+<td class="py-3.5 px-3">
+<div class="flex items-center gap-3.5">
+<img class="w-10 h-10 rounded-md border border-[#1E1B24] object-cover shrink-0" data-alt="Soft editorial graphic art with interlocking pastel coral and teal geometric hearts on warm studio paper, clean modern Japanese pop album aesthetic." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAKnzOfBZW2pysN4HyW-7RAKCtcu5-xCBi3qH5FYFFN7Y-o73VliTWbKuAaoiChMKpNehZmbj1sabw761NIV6qqhXXpk3pzO2J4MyYYR7LKop38bavwIB3NdUHkgN_3dVcpv7WvzkByASeA02dw9ZE0ZuOlJOfTNgDRU8xtytOtVL4QxcnNRCvhIe2-8-vPeWkfIyXAYNeIP04fHNnc6MQdZrn8Ey_4ZYPMUVuatkjxkFknHRQDDSvPycpBy3OBGQ"/>
+<div>
+<div class="font-bold text-[#1E1B24] group-hover:text-primary transition-colors">First Love</div>
+<div class="text-xs text-[#5C5568]">宇多田光</div>
+</div>
+</div>
+</td>
+<td class="py-3.5 px-3 text-[#5C5568] text-xs font-medium">First Love</td>
+<td class="py-3.5 px-3">
+<span class="px-2 py-0.5 rounded bg-primary/15 text-primary border border-primary/30 font-mono-tabular text-[11px] font-bold">M4A</span>
+</td>
+<td class="py-3.5 px-3 text-right font-mono-tabular text-xs text-[#5C5568]">04:17</td>
+<td class="py-3.5 pl-3 pr-5 text-right">
+<div class="inline-flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+<button class="p-1.5 rounded hover:bg-white text-[#1E1B24]" title="播放"><span class="material-symbols-outlined text-[18px]">play_arrow</span></button>
+<button class="p-1.5 rounded hover:bg-white text-[#5C5568] hover:text-[#1E1B24]" title="下一首播放"><span class="material-symbols-outlined text-[18px]">playlist_play</span></button>
+<button class="p-1.5 rounded hover:bg-white text-[#5C5568] hover:text-primary" title="喜欢"><span class="material-symbols-outlined text-[18px]">favorite</span></button>
+<button class="p-1.5 rounded hover:bg-white text-[#5C5568] hover:text-[#1E1B24]" title="添加到歌单"><span class="material-symbols-outlined text-[18px]">playlist_add</span></button>
+<button class="p-1.5 rounded hover:bg-white text-[#5C5568] hover:text-primary" title="移除"><span class="material-symbols-outlined text-[18px]">delete</span></button>
+</div>
+</td>
+</tr>
+<!-- Track 06 -->
+<tr class="track-row group hover:bg-[#FFF9EE] transition-colors cursor-pointer" data-artist="窦唯" data-duration="04:38" data-title="高级动物">
+<td class="py-3.5 pl-5 pr-3 font-mono-tabular text-xs text-[#5C5568]">06</td>
+<td class="py-3.5 px-3">
+<div class="flex items-center gap-3.5">
+<img class="w-10 h-10 rounded-md border border-[#1E1B24] object-cover shrink-0" data-alt="Abstract Bauhaus-inspired geometric composition with bold ink charcoal triangles, mustard circles, and coral rectangles on off-white paper, experimental rock album cover style." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBaRxqhuNA5lej7-4fCEpzD0PcJRFceKsIGp_U5J1GaOn6wpHtE3xEDI3zQl6O68aDiyv9FaDiWChp-vl9pcFU_EzqCz-87gT8qIZmotY3qPe9zFToJqPlujW6cpebA-PZWrge3boxc2F7OEDe29yorWyWQiFTIuVHtUgfaJv2APkjqk1kU6pHm9mVJXrdAmUW6HtxPKqkNFUOeuD9Q0fsop6PNJrA8hfQ7NKgSqFJXipzmgZaUM-hhZH8oLEDJpA"/>
+<div>
+<div class="font-bold text-[#1E1B24] group-hover:text-primary transition-colors">高级动物</div>
+<div class="text-xs text-[#5C5568]">窦唯</div>
+</div>
+</div>
+</td>
+<td class="py-3.5 px-3 text-[#5C5568] text-xs font-medium">黑梦</td>
+<td class="py-3.5 px-3">
+<span class="px-2 py-0.5 rounded bg-[#1E1B24]/10 text-[#1E1B24] border border-[#1E1B24]/25 font-mono-tabular text-[11px] font-bold">MP3</span>
+</td>
+<td class="py-3.5 px-3 text-right font-mono-tabular text-xs text-[#5C5568]">04:38</td>
+<td class="py-3.5 pl-3 pr-5 text-right">
+<div class="inline-flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+<button class="p-1.5 rounded hover:bg-white text-[#1E1B24]" title="播放"><span class="material-symbols-outlined text-[18px]">play_arrow</span></button>
+<button class="p-1.5 rounded hover:bg-white text-[#5C5568] hover:text-[#1E1B24]" title="下一首播放"><span class="material-symbols-outlined text-[18px]">playlist_play</span></button>
+<button class="p-1.5 rounded hover:bg-white text-[#5C5568] hover:text-primary" title="喜欢"><span class="material-symbols-outlined text-[18px]">favorite</span></button>
+<button class="p-1.5 rounded hover:bg-white text-[#5C5568] hover:text-[#1E1B24]" title="添加到歌单"><span class="material-symbols-outlined text-[18px]">playlist_add</span></button>
+<button class="p-1.5 rounded hover:bg-white text-[#5C5568] hover:text-primary" title="移除"><span class="material-symbols-outlined text-[18px]">delete</span></button>
+</div>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+</main>
+</div>
+<!-- 5. Floating Bottom Playback Dock (Z-Pattern Endpoint) -->
+<footer class="absolute bottom-4 left-6 right-6 h-20 bg-white memphis-border memphis-shadow rounded-xl px-5 flex items-center justify-between gap-6 z-30">
+<!-- Bottom-left: Mini album cover, track title/artist, heart button -->
+<div class="flex items-center gap-3.5 w-72 shrink-0">
+<img class="w-12 h-12 rounded-lg border-2 border-[#1E1B24] object-cover shrink-0" data-alt="Minimalist editorial album cover art with a stark winter pine silhouette against a warm cream sky and subtle coral geometric sun, Memphis-meets-Japanese print aesthetic, crisp clean lines." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCSKPc0JxOleA42lDQqPrmmBSrgkwUEWN6Fbsc7DYS_6wdiKgoKTgPE-WPUunwVgJdzdGrJM9PcYoV1QqGsvj6HkX_BK_5ICbICg2SJxqydanzFQXY0KHCowXTfZZ4nZu3A5sC_tfExZ4CAZiqPbjEizqKs_qXDVbJ8TCfl2oFKkSJ7Bt_PWikulVpbTn7rYx6CuPhJwZSHQ9kZPHsDDFJ0pEPtb0XOZ_XpbZhYsHVhq_jHw52vwp51NqUMzVOGfw"/>
+<div class="min-w-0 flex-1">
+<div class="font-bold text-sm text-[#1E1B24] truncate" id="dockTitle">Merry Christmas Mr. Lawrence</div>
+<div class="text-xs text-[#5C5568] truncate" id="dockArtist">坂本龙一</div>
+</div>
+<button class="p-1.5 rounded-lg hover:bg-[#FFF9EE] text-primary transition-colors" title="喜欢">
+<span class="material-symbols-outlined icon-filled text-[20px]">favorite</span>
+</button>
+</div>
+<!-- Bottom-center: Compact transport controls + clickable seek progress bar -->
+<div class="flex-1 max-w-xl flex flex-col items-center gap-1.5">
+<div class="flex items-center gap-5">
+<button class="text-[#5C5568] hover:text-[#1E1B24] transition-colors" title="列表循环">
+<span class="material-symbols-outlined text-[19px]">repeat</span>
+</button>
+<button class="text-[#1E1B24] hover:text-primary transition-colors" title="上一首">
+<span class="material-symbols-outlined text-[24px]">skip_previous</span>
+</button>
+<button class="w-10 h-10 rounded-full bg-primary text-white memphis-border memphis-shadow-sm flex items-center justify-center hover:scale-105 active:scale-95 transition-all" id="playPauseBtn" title="播放 / 暂停">
+<span class="material-symbols-outlined icon-filled text-[22px]" id="playPauseIcon">pause</span>
+</button>
+<button class="text-[#1E1B24] hover:text-primary transition-colors" title="下一首">
+<span class="material-symbols-outlined text-[24px]">skip_next</span>
+</button>
+<button class="text-[#5C5568] hover:text-[#1E1B24] transition-colors" title="随机播放">
+<span class="material-symbols-outlined text-[19px]">shuffle</span>
+</button>
+</div>
+<!-- Seek Progress Bar & Monospace Time -->
+<div class="w-full flex items-center gap-3">
+<span class="font-mono-tabular text-[11px] text-[#5C5568] w-10 text-right">01:48</span>
+<div class="flex-1 h-2 bg-[#FFF9EE] border border-[#1E1B24] rounded-full overflow-hidden cursor-pointer relative group">
+<div class="h-full bg-primary w-[38%] rounded-full"></div>
+</div>
+<span class="font-mono-tabular text-[11px] text-[#5C5568] w-10" id="dockDuration">04:42</span>
+</div>
+</div>
+<!-- Bottom-right: Mute/volume slider, queue button, expand vinyl stage button -->
+<div class="flex items-center justify-end gap-3 w-72 shrink-0">
+<div class="flex items-center gap-2">
+<button class="text-[#5C5568] hover:text-[#1E1B24]" title="静音">
+<span class="material-symbols-outlined text-[20px]">volume_up</span>
+</button>
+<div class="w-20 h-1.5 bg-[#FFF9EE] border border-[#1E1B24] rounded-full overflow-hidden cursor-pointer">
+<div class="h-full bg-[#1E1B24] w-[72%]"></div>
+</div>
+</div>
+<div class="h-5 w-[1.5px] bg-[#1E1B24]/15"></div>
+<button class="p-2 rounded-lg hover:bg-[#FFF9EE] text-[#1E1B24] transition-colors" title="播放队列">
+<span class="material-symbols-outlined text-[20px]">queue_music</span>
+</button>
+<button class="h-9 px-3 rounded-lg bg-[#FFF9EE] border-2 border-[#1E1B24] text-[#1E1B24] font-semibold text-xs hover:bg-[#F5C438]/30 transition-colors flex items-center gap-1.5" title="展开黑胶舞台">
+<span class="material-symbols-outlined text-[18px]">album</span>
+<span>黑胶舞台</span>
+</button>
+</div>
+</footer>
+</div>
+<!-- Lightweight Vanilla JS for Micro-Interactions -->
+<script>
+    // 1. Real-time Trie-style prefix filter
+    const searchInput = document.getElementById('trieSearchInput');
+    const hitBadge = document.getElementById('hitCountBadge');
+    const rows = document.querySelectorAll('.track-row');
+
+    searchInput.addEventListener('input', (e) => {
+      const q = e.target.value.trim().toLowerCase();
+      let hits = 0;
+      rows.forEach((row) => {
+        const text = row.innerText.toLowerCase();
+        if (!q || text.includes(q)) {
+          row.style.display = '';
+          hits++;
+        } else {
+          row.style.display = 'none';
+        }
+      });
+      hitBadge.textContent = `${hits} 首命中`;
+    });
+
+    // 2. Play/Pause toggle
+    const playPauseBtn = document.getElementById('playPauseBtn');
+    const playPauseIcon = document.getElementById('playPauseIcon');
+    let isPlaying = true;
+    playPauseBtn.addEventListener('click', () => {
+      isPlaying = !isPlaying;
+      playPauseIcon.textContent = isPlaying ? 'pause' : 'play_arrow';
+    });
+
+    // 3. Track row selection updates bottom dock
+    const dockTitle = document.getElementById('dockTitle');
+    const dockArtist = document.getElementById('dockArtist');
+    const dockDuration = document.getElementById('dockDuration');
+
+    rows.forEach((row) => {
+      row.addEventListener('click', () => {
+        rows.forEach(r => r.classList.remove('bg-primary/5'));
+        row.classList.add('bg-primary/5');
+        dockTitle.textContent = row.dataset.title;
+        dockArtist.textContent = row.dataset.artist;
+        dockDuration.textContent = row.dataset.duration;
+      });
+    });
+
+    // 4. Art style switcher pill active state
+    const stylePills = document.querySelectorAll('.style-pill');
+    stylePills.forEach((pill) => {
+      pill.addEventListener('click', () => {
+        stylePills.forEach(p => {
+          p.classList.remove('bg-[#1E1B24]', 'text-white', 'font-bold');
+          p.classList.add('text-[#5C5568]', 'font-medium');
+        });
+        pill.classList.add('bg-[#1E1B24]', 'text-white', 'font-bold');
+        pill.classList.remove('text-[#5C5568]', 'font-medium');
+      });
+    });
+  </script>
+</body></html>

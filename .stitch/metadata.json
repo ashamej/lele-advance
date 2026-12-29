@@ -1,0 +1,29 @@
+{
+  "projectId": "1831083010032332211",
+  "title": "Lele Pulse — 5-Style Local Audio Studio",
+  "designSystem": {
+    "assetId": "8452232343184427468",
+    "name": "assets/8452232343184427468",
+    "displayName": "Lele Pulse 5-Style Studio (Memphis Base)",
+    "styles": ["Memphis", "SwissInternational", "BoldGeometric", "WabiSabi", "Watercolor"]
+  },
+  "scope": "F1-F12 strictly offline local music player + windeployqt",
+  "screens": [
+    {
+      "id": "2751c4fac2b444419c5a021ecda9bacb",
+      "title": "乐乐声场 · Lele Pulse 本地音乐工作室",
+      "layout": "F-Pattern Workspace + Z-Pattern Bottom Dock",
+      "deviceType": "DESKTOP",
+      "html": ".stitch/designs/f_library_workspace.html",
+      "screenshot": ".stitch/designs/f_library_workspace.png"
+    },
+    {
+      "id": "d4ab0552ac5f44e0b23b745d727f35d0",
+      "title": "乐乐声场 · 黑胶舞台与同步歌词",
+      "layout": "Z-Pattern Diagonal Vinyl & Sync Lyric Stage",
+      "deviceType": "DESKTOP",
+      "html": ".stitch/designs/z_vinyl_lyric_stage.html",
+      "screenshot": ".stitch/designs/z_vinyl_lyric_stage.png"
+    }
+  ]
+}

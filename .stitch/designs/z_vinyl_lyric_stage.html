@@ -1,0 +1,460 @@
+﻿<!DOCTYPE html>
+
+<html lang="zh-CN"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>乐乐声场 · Lele Pulse — 沉浸黑胶歌词舞台</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&amp;family=Outfit:wght@500;600;700;800&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-error-container": "#93000a",
+            "on-tertiary-fixed-variant": "#594400",
+            "on-background": "#1d1c15",
+            "on-tertiary-container": "#3a2b00",
+            "primary-fixed-dim": "#ffb3af",
+            "surface-container-lowest": "#ffffff",
+            "on-tertiary-fixed": "#251a00",
+            "surface-dim": "#dfd9cf",
+            "tertiary": "#765b00",
+            "secondary": "#006a62",
+            "secondary-container": "#7bf3e5",
+            "on-primary-container": "#63000c",
+            "on-secondary": "#ffffff",
+            "error-container": "#ffdad6",
+            "surface-container-low": "#f9f3e8",
+            "primary-fixed": "#ffdad7",
+            "surface-container-high": "#ede8dd",
+            "on-primary": "#ffffff",
+            "on-secondary-container": "#006f66",
+            "on-tertiary": "#ffffff",
+            "secondary-fixed": "#7ef6e7",
+            "on-primary-fixed": "#410005",
+            "on-secondary-fixed-variant": "#005049",
+            "surface-container-highest": "#e7e2d7",
+            "on-secondary-fixed": "#00201d",
+            "inverse-primary": "#ffb3af",
+            "surface-bright": "#fff9ee",
+            "primary-container": "#ff5d5d",
+            "outline-variant": "#e2bebc",
+            "outline": "#8e706e",
+            "on-error": "#ffffff",
+            "surface-tint": "#b4262d",
+            "error": "#ba1a1a",
+            "on-surface-variant": "#5a403f",
+            "primary": "#b4262d",
+            "tertiary-fixed-dim": "#f1c034",
+            "tertiary-container": "#b88f00",
+            "on-primary-fixed-variant": "#910519",
+            "background": "#fff9ee",
+            "inverse-on-surface": "#f6f0e5",
+            "surface": "#fff9ee",
+            "secondary-fixed-dim": "#5fdacb",
+            "on-surface": "#1d1c15",
+            "surface-variant": "#e7e2d7",
+            "surface-container": "#f3ede2",
+            "inverse-surface": "#323029",
+            "tertiary-fixed": "#ffdf94"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-sm": "0.5rem",
+            "space-lg": "1.5rem",
+            "space-xs": "0.25rem",
+            "space-md": "1rem",
+            "space-xl": "2rem",
+            "margin": "1.5rem",
+            "gutter": "1rem"
+          },
+          "fontFamily": {
+            "label-lg": ["JetBrains Mono"],
+            "headline-sm": ["Outfit"],
+            "body-sm": ["Plus Jakarta Sans"],
+            "headline-md": ["Outfit"],
+            "label-md": ["JetBrains Mono"],
+            "headline-lg": ["Outfit"],
+            "label-sm": ["JetBrains Mono"],
+            "body-md": ["Plus Jakarta Sans"],
+            "body-lg": ["Plus Jakarta Sans"],
+            "headline-lg-mobile": ["Outfit"]
+          },
+          "fontSize": {
+            "label-lg": ["14px", { "lineHeight": "20px", "fontWeight": "500" }],
+            "headline-sm": ["20px", { "lineHeight": "28px", "fontWeight": "600" }],
+            "body-sm": ["12px", { "lineHeight": "16px", "fontWeight": "400" }],
+            "headline-md": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "label-md": ["12px", { "lineHeight": "16px", "fontWeight": "500" }],
+            "headline-lg": ["36px", { "lineHeight": "44px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.02em", "fontWeight": "500" }],
+            "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "500" }],
+            "headline-lg-mobile": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "700" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    @keyframes spin-slow {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .vinyl-spinning {
+      animation: spin-slow 18s linear infinite;
+    }
+    .vinyl-paused {
+      animation-play-state: paused;
+    }
+    .vinyl-grooves {
+      background: repeating-radial-gradient(
+        circle at center,
+        #1d1c15 0px,
+        #1d1c15 3px,
+        #2b2922 4px,
+        #1d1c15 6px
+      );
+    }
+    .memphis-shadow {
+      box-shadow: 3px 3px 0px #1d1c15;
+    }
+    .memphis-shadow-lg {
+      box-shadow: 5px 5px 0px #1d1c15;
+    }
+    .memphis-shadow-sm {
+      box-shadow: 2px 2px 0px #1d1c15;
+    }
+    .lyrics-scroll::-webkit-scrollbar {
+      width: 4px;
+    }
+    .lyrics-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .lyrics-scroll::-webkit-scrollbar-thumb {
+      background: #e2bebc;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body-md text-body-md antialiased selection:bg-secondary-container selection:text-on-secondary-container overflow-hidden h-screen w-screen flex flex-col justify-between relative">
+<!-- Subtle Memphis Geometric Corner Accents -->
+<div class="pointer-events-none fixed inset-0 overflow-hidden z-0">
+<!-- Top-left corner geometric cluster -->
+<div class="absolute -top-6 -left-6 w-28 h-28 rounded-full border-2 border-on-surface bg-tertiary-fixed-dim/30"></div>
+<div class="absolute top-16 left-8 w-5 h-5 rounded-full border-2 border-on-surface bg-secondary-container"></div>
+<!-- Top-right corner geometric cluster -->
+<div class="absolute top-20 right-10 w-6 h-6 rotate-45 border-2 border-on-surface bg-primary-fixed"></div>
+<!-- Bottom-right corner geometric cluster -->
+<div class="absolute -bottom-8 -right-8 w-36 h-36 rounded-full border-2 border-on-surface bg-secondary-container/40"></div>
+<div class="absolute bottom-24 right-14 w-4 h-4 rounded-full bg-primary-container border-2 border-on-surface"></div>
+</div>
+<!-- 1. TOP HORIZONTAL BAR (Z Top Stroke) -->
+<header class="relative z-10 w-full px-8 pt-5 pb-3 flex items-center justify-between">
+<!-- Far Left: Collapse button + Active Art Style Pill -->
+<div class="flex items-center gap-3">
+<button class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-surface-container-lowest border-2 border-on-surface memphis-shadow-sm hover:bg-surface-container active:translate-y-0.5 transition-all font-body-md text-body-md font-semibold text-on-surface" type="button">
+<span class="material-symbols-outlined text-[20px]" data-icon="keyboard_arrow_down">keyboard_arrow_down</span>
+<span>收起舞台</span>
+</button>
+<div class="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-tertiary-fixed border-2 border-on-surface font-label-md text-label-md text-on-tertiary-fixed">
+<span class="w-2 h-2 rounded-full bg-primary-container border border-on-surface"></span>
+<span>孟菲斯风</span>
+</div>
+</div>
+<!-- Far Right: Horizontal Tool Cluster -->
+<div class="flex items-center gap-3">
+<!-- 5-Dot Art Style Ripple Switcher Pills -->
+<div class="flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-surface-container-lowest border-2 border-on-surface">
+<button class="px-2.5 py-1 rounded-full bg-primary-container text-on-primary border border-on-surface font-label-sm text-label-sm transition-all" type="button">孟菲斯</button>
+<button class="px-2.5 py-1 rounded-full text-on-surface-variant hover:bg-surface-container font-label-sm text-label-sm transition-all" type="button">瑞士</button>
+<button class="px-2.5 py-1 rounded-full text-on-surface-variant hover:bg-surface-container font-label-sm text-label-sm transition-all" type="button">几何</button>
+<button class="px-2.5 py-1 rounded-full text-on-surface-variant hover:bg-surface-container font-label-sm text-label-sm transition-all" type="button">侘寂</button>
+<button class="px-2.5 py-1 rounded-full text-on-surface-variant hover:bg-surface-container font-label-sm text-label-sm transition-all" type="button">水彩</button>
+</div>
+<!-- Import .lrc Lyrics Button -->
+<button class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-surface-container-lowest border-2 border-on-surface memphis-shadow-sm hover:bg-surface-container active:translate-y-0.5 transition-all font-body-sm text-body-sm font-semibold text-on-surface" type="button">
+<span class="material-symbols-outlined text-[18px]" data-icon="upload_file">upload_file</span>
+<span>导入 .lrc 歌词</span>
+</button>
+<!-- Compact Lyric Offset Adjustment Controls -->
+<div class="flex items-center rounded-xl bg-surface-container-lowest border-2 border-on-surface overflow-hidden">
+<button class="px-2.5 py-1.5 hover:bg-surface-container active:bg-surface-container-high font-label-md text-label-md text-on-surface border-r-2 border-on-surface transition-colors" id="offset-minus" type="button">-0.5s</button>
+<button class="px-2.5 py-1.5 hover:bg-surface-container active:bg-surface-container-high font-label-md text-label-md text-on-surface transition-colors" id="offset-plus" type="button">+0.5s</button>
+</div>
+<!-- Favorite Heart Icon Button -->
+<button aria-label="收藏曲目" class="w-9 h-9 rounded-xl bg-surface-container-lowest border-2 border-on-surface memphis-shadow-sm flex items-center justify-center hover:bg-primary-fixed active:translate-y-0.5 transition-all text-primary-container" id="top-fav-btn" type="button">
+<span class="material-symbols-outlined text-[20px]" data-icon="favorite" data-weight="fill" style="font-variation-settings: 'FILL' 1;">favorite</span>
+</button>
+<!-- Sliding Dual-Mode Segmented Switch -->
+<div class="flex items-center p-1 rounded-xl bg-surface-container border-2 border-on-surface">
+<button class="px-3.5 py-1.5 rounded-lg bg-surface-container-lowest border border-on-surface font-body-sm text-body-sm font-semibold text-on-surface shadow-sm transition-all" id="tab-lyrics" type="button">同步歌词</button>
+<button class="px-3.5 py-1.5 rounded-lg font-body-sm text-body-sm font-medium text-on-surface-variant hover:text-on-surface transition-all" id="tab-queue" type="button">播放队列</button>
+</div>
+</div>
+</header>
+<!-- 2. DIAGONAL CENTER STAGE (Z Diagonal Stroke) -->
+<main class="relative z-10 flex-1 w-full max-w-[1320px] mx-auto px-8 py-4 grid grid-cols-12 gap-12 items-center min-h-0">
+<!-- Left Column: Vinyl Turntable Artwork Card (5 cols) -->
+<section class="col-span-5 flex flex-col items-center justify-center">
+<div class="relative w-full max-w-[420px] aspect-square bg-surface-container-lowest border-2 border-on-surface rounded-xl memphis-shadow-lg p-6 flex items-center justify-center overflow-visible">
+<!-- Minimal Tonearm Illustration (Top-Right Pivot) -->
+<div class="absolute -top-3 right-6 z-30 flex flex-col items-center pointer-events-none">
+<div class="w-8 h-8 rounded-full bg-surface-container-high border-2 border-on-surface flex items-center justify-center">
+<div class="w-3 h-3 rounded-full bg-primary-container border border-on-surface"></div>
+</div>
+<div class="w-1.5 h-32 bg-on-surface -mt-1 origin-top rotate-[22deg] rounded-full relative">
+<div class="absolute bottom-0 -left-1 w-3.5 h-6 bg-tertiary-fixed-dim border-2 border-on-surface rounded-sm"></div>
+</div>
+</div>
+<!-- Rotating Black Vinyl Record Peeking Out -->
+<div class="vinyl-spinning absolute right-4 w-[280px] h-[280px] rounded-full border-2 border-on-surface vinyl-grooves flex items-center justify-center shadow-md z-10" id="vinyl-disc">
+<!-- Vinyl Center Label -->
+<div class="w-24 h-24 rounded-full bg-primary-container border-2 border-on-surface flex items-center justify-center">
+<div class="w-6 h-6 rounded-full bg-surface border-2 border-on-surface"></div>
+</div>
+</div>
+<!-- Generously Rounded Geometric Album Artwork Cover -->
+<div class="relative z-20 -ml-14 w-[272px] h-[272px] rounded-xl border-2 border-on-surface memphis-shadow overflow-hidden bg-surface-container">
+<img class="w-full h-full object-cover" data-alt="A crisp Memphis Pop editorial album cover artwork for Merry Christmas Mr. Lawrence, featuring bold geometric circles, diagonal stripes, and minimalist winter pine silhouettes in warm cream, vibrant coral red, teal, and mustard yellow on textured matte studio paper, flat graphic design with clean ink outlines." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCxb6ya6_16XGSHdYCCbXQNvogJw4-0Ot6Xfs2J1D_8QUbLbkwM03nBf_vmBgU8z-8QIIWCEYOUZBw-VRhMSmyZ-nCzhRufodJm9DNdv7Re6FIDUOmlgD9Q-0mhfkYp0GaWTge3IqCrFy31oyicGBPTKG7ZugR1gycM_rZLMSHeZzc6jPKAgcGFkMvW03WQwQ4TqLrj-1HLuT4wLJ9_vTHvF7YlJJXlpPzAhETHb1F3rIPsbmcmGzNGEukq6YQXBQ"/>
+</div>
+</div>
+<!-- Track Metadata Beneath Vinyl Card -->
+<div class="w-full max-w-[420px] mt-6 flex items-start justify-between gap-4">
+<div>
+<h1 class="font-headline-md text-headline-md text-on-surface tracking-tight">Merry Christmas Mr. Lawrence</h1>
+<p class="font-body-lg text-body-lg text-on-surface-variant mt-1">坂本龙一 · <span class="text-on-surface">1996</span></p>
+</div>
+<span class="shrink-0 mt-1 px-3 py-1 rounded-full bg-secondary-container border-2 border-on-surface font-label-sm text-label-sm text-on-secondary-container">
+          FLAC · 本地无损
+        </span>
+</div>
+</section>
+<!-- Right Column: Smooth Scrolling Synchronized Lyrics Canvas (7 cols) -->
+<section class="col-span-7 h-full max-h-[540px] flex flex-col justify-between pl-6">
+<!-- Hint Header -->
+<div class="flex items-center justify-between pb-3 border-b border-outline-variant/60">
+<span class="font-label-md text-label-md text-on-surface-variant flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[16px] text-secondary" data-icon="touch_app">touch_app</span>
+<span>点击任意歌词行立即跳播</span>
+</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">LRC 逐行同步</span>
+</div>
+<!-- Lyrics View -->
+<div class="lyrics-scroll flex-1 overflow-y-auto py-8 pr-4 flex flex-col justify-center gap-6" id="lyrics-panel">
+<button class="lyric-line text-left pl-5 text-on-surface-variant/50 hover:text-on-surface-variant font-headline-sm text-headline-sm transition-all cursor-pointer" data-time="01:12" type="button">
+          风穿过冬夜的松林，带来远方的钟声
+        </button>
+<button class="lyric-line text-left pl-5 text-on-surface-variant/60 hover:text-on-surface-variant font-headline-sm text-headline-sm transition-all cursor-pointer" data-time="01:28" type="button">
+          雪落在沉默的琴键上，泛起微弱的光
+        </button>
+<button class="lyric-line active-lyric text-left pl-5 border-l-4 border-primary-container text-on-surface font-headline-lg text-headline-lg transition-all cursor-pointer" data-time="01:44" type="button">
+          Merry Christmas, Mr. Lawrence
+        </button>
+<button class="lyric-line text-left pl-5 text-on-surface-variant/60 hover:text-on-surface-variant font-headline-sm text-headline-sm transition-all cursor-pointer" data-time="02:02" type="button">
+          在时间静止的瞬间，记忆缓缓苏醒
+        </button>
+<button class="lyric-line text-left pl-5 text-on-surface-variant/45 hover:text-on-surface-variant font-headline-sm text-headline-sm transition-all cursor-pointer" data-time="02:18" type="button">
+          所有未曾说出口的话，都化作琴声回荡
+        </button>
+<button class="lyric-line text-left pl-5 text-on-surface-variant/35 hover:text-on-surface-variant font-headline-sm text-headline-sm transition-all cursor-pointer" data-time="02:35" type="button">
+          直到黎明将长夜轻轻折叠
+        </button>
+</div>
+<!-- Queue View (Hidden by default, toggled by segmented switch) -->
+<div class="hidden lyrics-scroll flex-1 overflow-y-auto py-4 pr-2 flex-col gap-2" id="queue-panel">
+<div class="flex items-center justify-between p-3.5 rounded-xl bg-primary-fixed/50 border-2 border-on-surface">
+<div class="flex items-center gap-3">
+<span class="font-label-md text-label-md text-primary">01</span>
+<div>
+<p class="font-body-md text-body-md font-semibold text-on-surface">Merry Christmas Mr. Lawrence</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">坂本龙一 · 1996</p>
+</div>
+</div>
+<span class="font-label-md text-label-md text-on-surface">04:42</span>
+</div>
+<div class="flex items-center justify-between p-3.5 rounded-xl bg-surface-container-lowest border border-outline-variant hover:border-on-surface transition-colors">
+<div class="flex items-center gap-3">
+<span class="font-label-md text-label-md text-on-surface-variant">02</span>
+<div>
+<p class="font-body-md text-body-md font-medium text-on-surface">Rain</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">坂本龙一 · The Last Emperor</p>
+</div>
+</div>
+<span class="font-label-md text-label-md text-on-surface-variant">03:54</span>
+</div>
+<div class="flex items-center justify-between p-3.5 rounded-xl bg-surface-container-lowest border border-outline-variant hover:border-on-surface transition-colors">
+<div class="flex items-center gap-3">
+<span class="font-label-md text-label-md text-on-surface-variant">03</span>
+<div>
+<p class="font-body-md text-body-md font-medium text-on-surface">Energy Flow</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">坂本龙一 · BTTB</p>
+</div>
+</div>
+<span class="font-label-md text-label-md text-on-surface-variant">04:32</span>
+</div>
+</div>
+<!-- Subtle Bottom Status Line -->
+<div class="pt-3 border-t border-outline-variant/60 flex items-center justify-between">
+<span class="font-label-md text-label-md text-on-surface-variant" id="encoding-status">
+          自动识别 UTF-8 · 偏移 0ms
+        </span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">
+          本地解码 · 24-bit / 96kHz
+        </span>
+</div>
+</section>
+</main>
+<!-- 3. BOTTOM PLAYBACK BAR (Z Bottom Stroke) -->
+<footer class="relative z-10 w-full px-8 pb-5 pt-2">
+<div class="w-full bg-surface-container-lowest border-2 border-on-surface rounded-xl memphis-shadow px-5 py-3 flex items-center justify-between gap-6">
+<!-- Bottom-Left: Mini Track Summary + Heart -->
+<div class="flex items-center gap-3.5 w-[280px] shrink-0">
+<div class="w-12 h-12 rounded-lg border-2 border-on-surface overflow-hidden shrink-0 bg-surface-container">
+<img class="w-full h-full object-cover" data-alt="Miniature square album cover matching Merry Christmas Mr. Lawrence in Memphis Pop geometric style with cream background, coral red circle, and teal accent shapes." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCHkvzdlW24-JYgG3zJfs2Ousdr14nLI9TNz4PwdwQH_nEM36AabsHTW-3vuOC4O_hUBFkhIbL8_3gxhE_EI_KRpKkHl5881bYjXhkTYfjCMSEZ6soKyZ1XhaKnTGGYlBrccfgmulrTmn8HOuAG7EhE4hZn2x9oPERj0a59AncPjtwleYR_yTxS6Dt96EfaItn5UnbCOF7Z2PlgclPXtTVJdcm7DDhpJC96GGpO5A9JWCJfRFx77ljSijsurgJDHQ"/>
+</div>
+<div class="min-w-0 flex-1">
+<p class="font-body-md text-body-md font-semibold text-on-surface truncate">Merry Christmas Mr. Lawrence</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant truncate">坂本龙一</p>
+</div>
+<button aria-label="喜欢" class="text-primary-container hover:scale-110 transition-transform shrink-0" id="bottom-fav-btn" type="button">
+<span class="material-symbols-outlined text-[20px]" data-icon="favorite" data-weight="fill" style="font-variation-settings: 'FILL' 1;">favorite</span>
+</button>
+</div>
+<!-- Bottom-Center: Seek Progress Bar + Transport Controls -->
+<div class="flex-1 max-w-[600px] flex flex-col items-center gap-2">
+<!-- Seek Progress Bar with Tabular Monospace Times -->
+<div class="w-full flex items-center gap-3">
+<span class="font-label-md text-label-md text-on-surface tabular-nums w-11 text-right" id="current-time">01:48</span>
+<div class="relative flex-1 h-2.5 bg-surface-container-high border border-on-surface rounded-full cursor-pointer overflow-hidden group" id="seek-bar">
+<div class="h-full bg-secondary-container border-r border-on-surface w-[38%] transition-all" id="seek-fill"></div>
+</div>
+<span class="font-label-md text-label-md text-on-surface-variant tabular-nums w-11">04:42</span>
+</div>
+<!-- Transport Controls -->
+<div class="flex items-center gap-5">
+<button aria-label="循环模式" class="text-on-surface-variant hover:text-on-surface transition-colors" type="button">
+<span class="material-symbols-outlined text-[20px]" data-icon="repeat">repeat</span>
+</button>
+<button aria-label="上一首" class="text-on-surface hover:text-primary transition-colors" type="button">
+<span class="material-symbols-outlined text-[26px]" data-icon="skip_previous">skip_previous</span>
+</button>
+<button aria-label="播放或暂停" class="w-11 h-11 rounded-full bg-primary-container border-2 border-on-surface memphis-shadow-sm flex items-center justify-center text-on-primary hover:scale-105 active:translate-y-0.5 transition-all" id="play-pause-btn" type="button">
+<span class="material-symbols-outlined text-[24px]" data-icon="pause" id="play-pause-icon">pause</span>
+</button>
+<button aria-label="下一首" class="text-on-surface hover:text-primary transition-colors" type="button">
+<span class="material-symbols-outlined text-[26px]" data-icon="skip_next">skip_next</span>
+</button>
+</div>
+</div>
+<!-- Bottom-Right: Volume Slider + Queue Quick Toggle -->
+<div class="flex items-center justify-end gap-4 w-[240px] shrink-0">
+<div class="flex items-center gap-2">
+<button aria-label="静音" class="text-on-surface-variant hover:text-on-surface transition-colors" type="button">
+<span class="material-symbols-outlined text-[20px]" data-icon="volume_up">volume_up</span>
+</button>
+<div class="w-24 h-2 bg-surface-container-high border border-on-surface rounded-full overflow-hidden cursor-pointer">
+<div class="h-full bg-tertiary-fixed-dim w-[72%] border-r border-on-surface"></div>
+</div>
+</div>
+<button aria-label="播放队列" class="p-2 rounded-lg border-2 border-on-surface bg-surface-container-low hover:bg-surface-container transition-colors text-on-surface" id="bottom-queue-btn" type="button">
+<span class="material-symbols-outlined text-[20px]" data-icon="queue_music">queue_music</span>
+</button>
+</div>
+</div>
+</footer>
+<script>
+    (function () {
+      const playPauseBtn = document.getElementById('play-pause-btn');
+      const playPauseIcon = document.getElementById('play-pause-icon');
+      const vinylDisc = document.getElementById('vinyl-disc');
+      let isPlaying = true;
+
+      playPauseBtn.addEventListener('click', () => {
+        isPlaying = !isPlaying;
+        playPauseIcon.textContent = isPlaying ? 'pause' : 'play_arrow';
+        vinylDisc.classList.toggle('vinyl-paused', !isPlaying);
+      });
+
+      // Click-to-seek on lyric lines
+      const lyricLines = document.querySelectorAll('.lyric-line');
+      const currentTimeEl = document.getElementById('current-time');
+      lyricLines.forEach((line) => {
+        line.addEventListener('click', () => {
+          lyricLines.forEach((l) => {
+            l.classList.remove('active-lyric', 'border-l-4', 'border-primary-container', 'text-on-surface', 'font-headline-lg', 'text-headline-lg');
+            l.classList.add('text-on-surface-variant/60', 'font-headline-sm', 'text-headline-sm');
+          });
+          line.classList.remove('text-on-surface-variant/60', 'text-on-surface-variant/50', 'text-on-surface-variant/45', 'text-on-surface-variant/35', 'font-headline-sm', 'text-headline-sm');
+          line.classList.add('active-lyric', 'border-l-4', 'border-primary-container', 'text-on-surface', 'font-headline-lg', 'text-headline-lg');
+          if (line.dataset.time) {
+            currentTimeEl.textContent = line.dataset.time;
+          }
+        });
+      });
+
+      // Segmented Switch: Lyrics vs Queue
+      const tabLyrics = document.getElementById('tab-lyrics');
+      const tabQueue = document.getElementById('tab-queue');
+      const lyricsPanel = document.getElementById('lyrics-panel');
+      const queuePanel = document.getElementById('queue-panel');
+      const bottomQueueBtn = document.getElementById('bottom-queue-btn');
+
+      function showLyrics() {
+        lyricsPanel.classList.remove('hidden');
+        queuePanel.classList.add('hidden');
+        queuePanel.classList.remove('flex');
+        tabLyrics.classList.add('bg-surface-container-lowest', 'border', 'border-on-surface', 'font-semibold', 'text-on-surface', 'shadow-sm');
+        tabLyrics.classList.remove('text-on-surface-variant');
+        tabQueue.classList.remove('bg-surface-container-lowest', 'border', 'border-on-surface', 'font-semibold', 'text-on-surface', 'shadow-sm');
+        tabQueue.classList.add('text-on-surface-variant');
+      }
+
+      function showQueue() {
+        lyricsPanel.classList.add('hidden');
+        queuePanel.classList.remove('hidden');
+        queuePanel.classList.add('flex');
+        tabQueue.classList.add('bg-surface-container-lowest', 'border', 'border-on-surface', 'font-semibold', 'text-on-surface', 'shadow-sm');
+        tabQueue.classList.remove('text-on-surface-variant');
+        tabLyrics.classList.remove('bg-surface-container-lowest', 'border', 'border-on-surface', 'font-semibold', 'text-on-surface', 'shadow-sm');
+        tabLyrics.classList.add('text-on-surface-variant');
+      }
+
+      tabLyrics.addEventListener('click', showLyrics);
+      tabQueue.addEventListener('click', showQueue);
+      bottomQueueBtn.addEventListener('click', () => {
+        if (queuePanel.classList.contains('hidden')) {
+          showQueue();
+        } else {
+          showLyrics();
+        }
+      });
+
+      // Lyric offset adjustment
+      let offsetMs = 0;
+      const offsetMinus = document.getElementById('offset-minus');
+      const offsetPlus = document.getElementById('offset-plus');
+      const encodingStatus = document.getElementById('encoding-status');
+
+      offsetMinus.addEventListener('click', () => {
+        offsetMs -= 500;
+        encodingStatus.textContent = `自动识别 UTF-8 · 偏移 ${offsetMs}ms`;
+      });
+
+      offsetPlus.addEventListener('click', () => {
+        offsetMs += 500;
+        const sign = offsetMs > 0 ? '+' : '';
+        encodingStatus.textContent = `自动识别 UTF-8 · 偏移 ${sign}${offsetMs}ms`;
+      });
+    })();
+  </script>
+</body></html>

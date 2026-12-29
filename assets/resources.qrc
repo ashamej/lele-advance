@@ -1,0 +1,9 @@
+<RCC>
+    <qresource prefix="/">
+        <file alias="images/watercolor_bg.png">images/watercolor_bg.png</file>
+        <file alias="images/wabisabi_paper.png">images/wabisabi_paper.png</file>
+        <file alias="images/memphis_pattern.png">images/memphis_pattern.png</file>
+        <file alias="images/default_cover_art.png">images/default_cover_art.png</file>
+        <file alias="images/app_icon.png">images/app_icon.png</file>
+    </qresource>
+</RCC>
