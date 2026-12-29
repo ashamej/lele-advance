@@ -8,7 +8,9 @@ ClickableBarSlider::ClickableBarSlider(Qt::Orientation orientation, QWidget *par
     : QSlider(orientation, parent)
 {
     setCursor(Qt::PointingHandCursor);
-    setMinimumHeight(20);
+    // A fixed 22 px hit area keeps the hit target comfortably taller than the
+    // 7 px bar without spilling into neighbouring playback controls.
+    setFixedHeight(22);
 }
 
 void ClickableBarSlider::setTrackColors(const QColor &trackBg, const QColor &fill,

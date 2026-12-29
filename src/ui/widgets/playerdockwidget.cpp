@@ -22,9 +22,13 @@ QString modeLabel(PlayMode mode)
 PlayerDockWidget::PlayerDockWidget(QWidget *parent)
     : QWidget(parent)
 {
-    setFixedHeight(92);
+    // Button row (44 px) + 4 px gap + slider hit area (22 px) + card margins
+    // (20 px) + outer margins (18 px) require at least 108 px.  Keeping a
+    // fixed 112 px reserves breathing room so the seek bar can never overlap
+    // the transport buttons.
+    setFixedHeight(112);
     auto *outer = new QHBoxLayout(this);
-    outer->setContentsMargins(16, 6, 16, 12);
+    outer->setContentsMargins(16, 8, 16, 10);
 
     m_card = new QFrame(this);
     m_card->setObjectName(QStringLiteral("PlayerDockCard"));
@@ -32,7 +36,7 @@ PlayerDockWidget::PlayerDockWidget(QWidget *parent)
 
     auto *lay = new QHBoxLayout(m_card);
     lay->setContentsMargins(14, 10, 14, 10);
-    lay->setSpacing(14);
+    lay->setSpacing(12);
 
     // Z-Bottom-Left: Cover + Title/Artist + Favorite
     m_coverBtn = new QPushButton(m_card);
@@ -70,7 +74,7 @@ PlayerDockWidget::PlayerDockWidget(QWidget *parent)
 
     // Z-Bottom-Center: Transport controls + Clickable seek bar
     auto *centerCol = new QVBoxLayout();
-    centerCol->setSpacing(2);
+    centerCol->setSpacing(4);
 
     auto *btnRow = new QHBoxLayout();
     btnRow->setSpacing(10);
@@ -78,7 +82,7 @@ PlayerDockWidget::PlayerDockWidget(QWidget *parent)
 
     m_modeBtn = new QPushButton(QStringLiteral("循环"), m_card);
     m_modeBtn->setObjectName(QStringLiteral("GhostButton"));
-    m_modeBtn->setFixedWidth(52);
+    m_modeBtn->setFixedSize(52, 32);
     m_modeBtn->setCursor(Qt::PointingHandCursor);
     m_modeBtn->setToolTip(QStringLiteral("切换播放模式（顺序 / 列表循环 / 单曲循环 / 随机）"));
     connect(m_modeBtn, &QPushButton::clicked, this, &PlayerDockWidget::cycleModeRequested);
@@ -120,6 +124,7 @@ PlayerDockWidget::PlayerDockWidget(QWidget *parent)
     m_elapsedLbl->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
 
     m_progressSlider = new ClickableBarSlider(Qt::Horizontal, m_card);
+    m_progressSlider->setObjectName(QStringLiteral("ProgressSlider"));
     m_progressSlider->setRange(0, 1000);
     connect(m_progressSlider, &ClickableBarSlider::seekRequested, this, [this](int val) {
         if (m_durationMs > 0) {
@@ -142,12 +147,13 @@ PlayerDockWidget::PlayerDockWidget(QWidget *parent)
     // Z-Bottom-Right: Volume + Queue + Expand Vinyl Stage
     m_muteBtn = new QPushButton(QStringLiteral("音量"), m_card);
     m_muteBtn->setObjectName(QStringLiteral("GhostButton"));
-    m_muteBtn->setFixedWidth(46);
+    m_muteBtn->setFixedSize(46, 32);
     m_muteBtn->setCursor(Qt::PointingHandCursor);
     connect(m_muteBtn, &QPushButton::clicked, this, &PlayerDockWidget::toggleMuteRequested);
     lay->addWidget(m_muteBtn);
 
     m_volumeSlider = new ClickableBarSlider(Qt::Horizontal, m_card);
+    m_volumeSlider->setObjectName(QStringLiteral("VolumeSlider"));
     m_volumeSlider->setRange(0, 100);
     m_volumeSlider->setValue(80);
     m_volumeSlider->setFixedWidth(92);
@@ -155,6 +161,7 @@ PlayerDockWidget::PlayerDockWidget(QWidget *parent)
     lay->addWidget(m_volumeSlider);
 
     m_queueBtn = new QPushButton(QStringLiteral("队列 0"), m_card);
+    m_queueBtn->setFixedSize(72, 32);
     m_queueBtn->setCursor(Qt::PointingHandCursor);
     m_queueBtn->setToolTip(QStringLiteral("查看双向链表播放队列"));
     connect(m_queueBtn, &QPushButton::clicked, this, [this]() {
@@ -163,6 +170,7 @@ PlayerDockWidget::PlayerDockWidget(QWidget *parent)
     lay->addWidget(m_queueBtn);
 
     m_stageBtn = new QPushButton(QStringLiteral("黑胶舞台"), m_card);
+    m_stageBtn->setFixedSize(82, 32);
     m_stageBtn->setCursor(Qt::PointingHandCursor);
     m_stageBtn->setToolTip(QStringLiteral("展开沉浸黑胶与同步歌词舞台"));
     connect(m_stageBtn, &QPushButton::clicked, this, [this]() {

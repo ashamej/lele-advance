@@ -292,9 +292,10 @@ NowPlayingOverlay::NowPlayingOverlay(CoverCache *coverCache, QWidget *parent)
 
     // Z Top Stroke: Collapse + Style badge on left; 5-style pills + lyric tools + dual switch on right
     auto *topBar = new QHBoxLayout();
-    topBar->setSpacing(10);
+    topBar->setSpacing(8);
 
     auto *collapseBtn = new QPushButton(QStringLiteral("⌄ 收起舞台"), this);
+    collapseBtn->setFixedSize(110, 38);
     collapseBtn->setCursor(Qt::PointingHandCursor);
     connect(collapseBtn, &QPushButton::clicked, this, [this]() {
         closeStage(false);
@@ -303,19 +304,23 @@ NowPlayingOverlay::NowPlayingOverlay(CoverCache *coverCache, QWidget *parent)
 
     m_styleBadge = new QLabel(ThemeManager::instance().palette().name, this);
     m_styleBadge->setObjectName(QStringLiteral("HitBadge"));
+    m_styleBadge->setFixedSize(82, 32);
+    m_styleBadge->setAlignment(Qt::AlignCenter);
     topBar->addWidget(m_styleBadge);
 
     topBar->addStretch();
 
     auto *styleGroup = new QFrame(this);
     styleGroup->setObjectName(QStringLiteral("SegmentGroup"));
+    styleGroup->setFixedSize(318, 38);
     auto *sgl = new QHBoxLayout(styleGroup);
-    sgl->setContentsMargins(4, 2, 4, 2);
-    sgl->setSpacing(2);
+    sgl->setContentsMargins(2, 1, 2, 1);
+    sgl->setSpacing(0);
     for (ArtStyle st : ThemeManager::allStyles()) {
         const StylePalette &sp = ThemeManager::paletteFor(st);
         auto *btn = new QPushButton(sp.shortName, styleGroup);
         btn->setObjectName(QStringLiteral("StylePill"));
+        btn->setFixedSize(62, 32);
         btn->setCursor(Qt::PointingHandCursor);
         connect(btn, &QPushButton::clicked, this, [this, st, btn]() {
             emit styleSelected(st, btn->mapToGlobal(btn->rect().center()));
@@ -326,20 +331,24 @@ NowPlayingOverlay::NowPlayingOverlay(CoverCache *coverCache, QWidget *parent)
     topBar->addWidget(styleGroup);
 
     auto *importLrcBtn = new QPushButton(QStringLiteral("导入 .lrc 歌词"), this);
+    importLrcBtn->setFixedSize(112, 38);
     importLrcBtn->setCursor(Qt::PointingHandCursor);
     connect(importLrcBtn, &QPushButton::clicked, this, &NowPlayingOverlay::importLyricRequested);
     topBar->addWidget(importLrcBtn);
 
     auto *offsetWrap = new QFrame(this);
     offsetWrap->setObjectName(QStringLiteral("SegmentGroup"));
+    offsetWrap->setFixedSize(114, 38);
     auto *ol = new QHBoxLayout(offsetWrap);
-    ol->setContentsMargins(2, 2, 2, 2);
+    ol->setContentsMargins(1, 1, 1, 1);
     ol->setSpacing(0);
     auto *minusBtn = new QPushButton(QStringLiteral("-0.5s"), offsetWrap);
     minusBtn->setObjectName(QStringLiteral("SegmentBtn"));
+    minusBtn->setFixedSize(54, 32);
     connect(minusBtn, &QPushButton::clicked, this, [this]() { emit adjustOffsetRequested(-500); });
     auto *plusBtn = new QPushButton(QStringLiteral("+0.5s"), offsetWrap);
     plusBtn->setObjectName(QStringLiteral("SegmentBtn"));
+    plusBtn->setFixedSize(54, 32);
     connect(plusBtn, &QPushButton::clicked, this, [this]() { emit adjustOffsetRequested(500); });
     ol->addWidget(minusBtn);
     ol->addWidget(plusBtn);
@@ -353,14 +362,17 @@ NowPlayingOverlay::NowPlayingOverlay(CoverCache *coverCache, QWidget *parent)
 
     auto *tabWrap = new QFrame(this);
     tabWrap->setObjectName(QStringLiteral("SegmentGroup"));
+    tabWrap->setFixedSize(142, 38);
     auto *tl = new QHBoxLayout(tabWrap);
-    tl->setContentsMargins(2, 2, 2, 2);
+    tl->setContentsMargins(1, 1, 1, 1);
     tl->setSpacing(0);
     m_lyricTabBtn = new QPushButton(QStringLiteral("同步歌词"), tabWrap);
     m_lyricTabBtn->setObjectName(QStringLiteral("SegmentBtn"));
+    m_lyricTabBtn->setFixedSize(68, 32);
     m_lyricTabBtn->setCursor(Qt::PointingHandCursor);
     m_queueTabBtn = new QPushButton(QStringLiteral("播放队列"), tabWrap);
     m_queueTabBtn->setObjectName(QStringLiteral("SegmentBtn"));
+    m_queueTabBtn->setFixedSize(68, 32);
     m_queueTabBtn->setCursor(Qt::PointingHandCursor);
     connect(m_lyricTabBtn, &QPushButton::clicked, this, [this]() { showQueueTab(false); });
     connect(m_queueTabBtn, &QPushButton::clicked, this, [this]() { showQueueTab(true); });
@@ -494,6 +506,7 @@ NowPlayingOverlay::NowPlayingOverlay(CoverCache *coverCache, QWidget *parent)
     m_elapsedLbl = new QLabel(QStringLiteral("00:00"), bottomCard);
     m_elapsedLbl->setStyleSheet(QStringLiteral("font-family:'Cascadia Mono','Consolas',monospace; font-size:11px; color:#6B7280;"));
     m_progressSlider = new ClickableBarSlider(Qt::Horizontal, bottomCard);
+    m_progressSlider->setObjectName(QStringLiteral("ProgressSlider"));
     m_progressSlider->setRange(0, 1000);
     connect(m_progressSlider, &ClickableBarSlider::seekRequested, this, [this](int val) {
         if (m_durationMs > 0) {
@@ -512,9 +525,11 @@ NowPlayingOverlay::NowPlayingOverlay(CoverCache *coverCache, QWidget *parent)
     btns->addStretch();
     m_modeBtn = new QPushButton(QStringLiteral("循环"), bottomCard);
     m_modeBtn->setObjectName(QStringLiteral("GhostButton"));
+    m_modeBtn->setFixedSize(52, 32);
     connect(m_modeBtn, &QPushButton::clicked, this, &NowPlayingOverlay::cycleModeRequested);
     auto *prevBtn = new QPushButton(QStringLiteral("|◀"), bottomCard);
     prevBtn->setObjectName(QStringLiteral("IconButton"));
+    prevBtn->setFixedSize(34, 34);
     connect(prevBtn, &QPushButton::clicked, this, &NowPlayingOverlay::previousRequested);
     m_playBtn = new QPushButton(QStringLiteral("▶"), bottomCard);
     m_playBtn->setObjectName(QStringLiteral("PlayCircleButton"));
@@ -522,6 +537,7 @@ NowPlayingOverlay::NowPlayingOverlay(CoverCache *coverCache, QWidget *parent)
     connect(m_playBtn, &QPushButton::clicked, this, &NowPlayingOverlay::togglePlayPauseRequested);
     auto *nextBtn = new QPushButton(QStringLiteral("▶|"), bottomCard);
     nextBtn->setObjectName(QStringLiteral("IconButton"));
+    nextBtn->setFixedSize(34, 34);
     connect(nextBtn, &QPushButton::clicked, this, &NowPlayingOverlay::nextRequested);
     btns->addWidget(m_modeBtn);
     btns->addWidget(prevBtn);
@@ -533,12 +549,13 @@ NowPlayingOverlay::NowPlayingOverlay(CoverCache *coverCache, QWidget *parent)
 
     m_muteBtn = new QPushButton(QStringLiteral("80%"), bottomCard);
     m_muteBtn->setObjectName(QStringLiteral("GhostButton"));
-    m_muteBtn->setFixedWidth(48);
+    m_muteBtn->setFixedSize(48, 32);
     connect(m_muteBtn, &QPushButton::clicked, this, &NowPlayingOverlay::toggleMuteRequested);
     m_volumeSlider = new ClickableBarSlider(Qt::Horizontal, bottomCard);
+    m_volumeSlider->setObjectName(QStringLiteral("VolumeSlider"));
     m_volumeSlider->setRange(0, 100);
     m_volumeSlider->setValue(80);
-    m_volumeSlider->setFixedWidth(100);
+    m_volumeSlider->setFixedSize(100, 22);
     connect(m_volumeSlider, &ClickableBarSlider::seekRequested, this, &NowPlayingOverlay::volumeChangedRequested);
     bl->addWidget(m_muteBtn);
     bl->addWidget(m_volumeSlider);
