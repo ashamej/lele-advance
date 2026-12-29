@@ -1,4 +1,5 @@
 #include "ui/widgets/splashintrowidget.h"
+#include "ui/widgets/baemotionsprite.h"
 
 #include <QEasingCurve>
 #include <QFont>
@@ -16,6 +17,7 @@ SplashIntroWidget::SplashIntroWidget(QWidget *parent)
     setFocusPolicy(Qt::StrongFocus);
     setAttribute(Qt::WA_NoSystemBackground, false);
     setAttribute(Qt::WA_OpaquePaintEvent, false);
+    BaeMotionLibrary::instance().ensureLoaded();
 
     m_anim->setEasingCurve(QEasingCurve::Linear);
     connect(m_anim, &QVariantAnimation::valueChanged, this, [this](const QVariant &v) {
@@ -89,6 +91,35 @@ void SplashIntroWidget::paintEvent(QPaintEvent *)
     const qreal cx = w * 0.5;
     const qreal cy = h * 0.5;
     const qreal p = m_progress;
+
+    // Prefer GPU-rendered BAE sequence frames for refined glow, trim paths & sparkles
+    const auto &motionLib = BaeMotionLibrary::instance();
+    if (motionLib.hasSplashFrames()) {
+        qreal curtainAlpha = 1.0;
+        if (p > 0.80) {
+            const qreal t = (p - 0.80) / 0.20;
+            curtainAlpha = 1.0 - (t * t * (3.0 - 2.0 * t));
+        }
+        painter.save();
+        painter.setOpacity(curtainAlpha);
+        painter.fillRect(rect(), QColor(9, 9, 11));
+
+        const int totalFrames = motionLib.splashFrameCount();
+        const int frameIdx = std::clamp(int(std::round(p * (totalFrames - 1))), 0, totalFrames - 1);
+        const QPixmap frame = motionLib.splashFrame(frameIdx);
+        if (!frame.isNull()) {
+            painter.setRenderHint(QPainter::SmoothPixmapTransform, true);
+            const qreal scale = std::max(w / frame.width(), h / frame.height());
+            const qreal drawW = frame.width() * scale;
+            const qreal drawH = frame.height() * scale;
+            const QRectF dst((w - drawW) * 0.5, (h - drawH) * 0.5, drawW, drawH);
+            painter.drawPixmap(dst.toRect(), frame);
+        }
+        painter.restore();
+        return;
+    }
+
+    // Fallback vector rendering if BAE sequence assets are unavailable
 
     // Phase timings:
     // 0.00 - 0.42: Two white lines sweep inward from left/right midpoints to center
