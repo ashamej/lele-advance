@@ -128,4 +128,18 @@ if(Qt6Test_FOUND)
         Qt6::Test
     )
     add_test(NAME test_core COMMAND test_core)
+
+    add_executable(test_ui
+        tests/unit/test_ui.cpp
+        ${UI_SOURCES}
+        assets/resources.qrc
+    )
+    target_include_directories(test_ui PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+    target_link_libraries(test_ui PRIVATE
+        lele_core
+        Qt6::Widgets
+        Qt6::Svg
+        Qt6::Test
+    )
+    add_test(NAME test_ui COMMAND test_ui)
 endif()

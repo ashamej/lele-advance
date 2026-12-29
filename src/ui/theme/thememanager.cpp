@@ -78,10 +78,12 @@ QVector<StylePalette> buildPalettes()
     swiss.secondaryHex = QStringLiteral("#1F2933");
     swiss.tertiaryHex = QStringLiteral("#D4D4CE");
     swiss.badgeBgHex = QStringLiteral("#EAEAE6");
-    swiss.borderWidth = 1;
-    swiss.radiusCard = 2;
-    swiss.radiusButton = 0;
-    swiss.radiusInput = 0;
+    // Geometry is shared by every style so switching themes never moves or
+    // reshapes controls. Styles differ through palette, texture and artwork.
+    swiss.borderWidth = 2;
+    swiss.radiusCard = 16;
+    swiss.radiusButton = 10;
+    swiss.radiusInput = 12;
     swiss.hardGraphicShadow = false;
     swiss.fontFamily = QStringLiteral("'Microsoft YaHei UI', 'Helvetica Neue', 'Arial', sans-serif");
     swiss.textureResource.clear();
@@ -105,9 +107,9 @@ QVector<StylePalette> buildPalettes()
     geo.tertiaryHex = QStringLiteral("#E09F1F");
     geo.badgeBgHex = QStringLiteral("#E1E8F7");
     geo.borderWidth = 2;
-    geo.radiusCard = 6;
-    geo.radiusButton = 4;
-    geo.radiusInput = 4;
+    geo.radiusCard = 16;
+    geo.radiusButton = 10;
+    geo.radiusInput = 12;
     geo.hardGraphicShadow = true;
     geo.fontFamily = QStringLiteral("'Bahnschrift', 'Microsoft YaHei UI', 'Segoe UI', sans-serif");
     geo.textureResource.clear();
@@ -130,10 +132,10 @@ QVector<StylePalette> buildPalettes()
     wabi.secondaryHex = QStringLiteral("#6D7869");
     wabi.tertiaryHex = QStringLiteral("#C7B8A1");
     wabi.badgeBgHex = QStringLiteral("#E6DDD0");
-    wabi.borderWidth = 1;
-    wabi.radiusCard = 14;
+    wabi.borderWidth = 2;
+    wabi.radiusCard = 16;
     wabi.radiusButton = 10;
-    wabi.radiusInput = 10;
+    wabi.radiusInput = 12;
     wabi.hardGraphicShadow = false;
     wabi.fontFamily = QStringLiteral("'Microsoft YaHei UI', 'Segoe UI', sans-serif");
     wabi.textureResource = QStringLiteral(":/images/wabisabi_paper.png");
@@ -156,10 +158,10 @@ QVector<StylePalette> buildPalettes()
     water.secondaryHex = QStringLiteral("#C96D76");
     water.tertiaryHex = QStringLiteral("#9CC3C9");
     water.badgeBgHex = QStringLiteral("rgba(45, 125, 154, 0.14)");
-    water.borderWidth = 1;
-    water.radiusCard = 20;
-    water.radiusButton = 14;
-    water.radiusInput = 16;
+    water.borderWidth = 2;
+    water.radiusCard = 16;
+    water.radiusButton = 10;
+    water.radiusInput = 12;
     water.hardGraphicShadow = false;
     water.fontFamily = QStringLiteral("'Microsoft YaHei UI', 'Segoe UI', sans-serif");
     water.textureResource = QStringLiteral(":/images/watercolor_bg.png");
@@ -312,7 +314,7 @@ QString ThemeManager::buildStyleSheet() const
             color: #FFFFFF;
             border: %5px solid %6;
             border-radius: %13px;
-            padding: 7px 16px;
+            padding: 6px 10px;
             font-weight: 700;
         }
         QPushButton#PrimaryButton:hover {
@@ -335,7 +337,7 @@ QString ThemeManager::buildStyleSheet() const
             border: 1px solid transparent;
             border-radius: %13px;
             color: %15;
-            padding: 5px 10px;
+            padding: 4px 6px;
             font-weight: 500;
         }
         QPushButton#GhostButton:hover {
@@ -376,9 +378,9 @@ QString ThemeManager::buildStyleSheet() const
             background-color: transparent;
             border: 1px solid transparent;
             border-radius: 12px;
-            padding: 4px 9px;
+            padding: 4px 6px;
             color: %15;
-            font-size: 12px;
+            font-size: 11px;
             font-weight: 600;
         }
         QPushButton#StylePill:hover {
@@ -394,9 +396,9 @@ QString ThemeManager::buildStyleSheet() const
             background-color: transparent;
             border: none;
             border-radius: %13px;
-            padding: 5px 10px;
+            padding: 4px 5px;
             color: %15;
-            font-size: 12px;
+            font-size: 11px;
             font-weight: 600;
         }
         QPushButton#SegmentBtn[active="true"] {
