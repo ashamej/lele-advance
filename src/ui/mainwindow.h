@@ -10,6 +10,8 @@
 #include "ui/pages/playlistpage.h"
 #include "ui/theme/rippleoverlay.h"
 #include "ui/theme/thememanager.h"
+#include "ui/widgets/baemotionsprite.h"
+#include "ui/widgets/mascotcompanionwidget.h"
 #include "ui/widgets/playerdockwidget.h"
 #include "ui/widgets/sidebarwidget.h"
 #include "ui/widgets/splashintrowidget.h"
@@ -46,6 +48,10 @@ private:
     void onEditPlaylist(const Playlist &pl);
     void onImportExternalLyric();
     void onOpenDbSettings();
+    void onOpenDiagnostics();
+    void onToggleMascot();
+    void repositionMascot();
+    QString buildRuntimeSnapshot() const;
     void showToast(const QString &msg, bool isError = false);
     void seedDemoDataForVerification();
 
@@ -63,8 +69,11 @@ private:
     PlayerDockWidget *m_dock = nullptr;
     NowPlayingOverlay *m_stage = nullptr;
     RippleTransitionOverlay *m_ripple = nullptr;
+    SparkBurstOverlay *m_sparkOverlay = nullptr;
+    MascotCompanionWidget *m_mascot = nullptr;
     SplashIntroWidget *m_splash = nullptr;
     ToastBanner *m_toast = nullptr;
+    bool m_mascotVisible = true;
 
     QString m_activeNavKey = QStringLiteral("library");
     QString m_activeKeyword;

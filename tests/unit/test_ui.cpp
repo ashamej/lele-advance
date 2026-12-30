@@ -1,4 +1,5 @@
 #include "ui/pages/nowplayingoverlay.h"
+#include "ui/pages/playlistpage.h"
 #include "ui/theme/thememanager.h"
 #include "ui/widgets/clickablebarslider.h"
 #include "ui/widgets/playerdockwidget.h"
@@ -231,6 +232,113 @@ private slots:
         QVERIFY(progress);
         QVERIFY(play);
         QVERIFY(!rectIn(progress, stage).intersects(rectIn(play, stage)));
+    }
+
+    void removingLastTrackFromPlaylistDoesNotCrash()
+    {
+        PlaylistPage page(nullptr);
+        page.resize(1000, 680);
+        page.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&page));
+
+        Playlist recent;
+        recent.id = QLatin1String(Playlist::kRecentId);
+        recent.name = QStringLiteral("最近播放");
+        recent.isSystem = true;
+
+        Track t;
+        t.id = QStringLiteral("trk-last-1");
+        t.filePath = QStringLiteral("C:/DemoMusic/last.flac");
+        t.title = QStringLiteral("Last Track");
+        t.artist = QStringLiteral("Artist");
+        t.album = QStringLiteral("Album");
+        t.durationMs = 180000;
+        recent.trackIds = {t.id};
+
+        page.setPlaylistData(recent, {t}, {}, t.id);
+        QCoreApplication::processEvents();
+
+        int removeEmitted = 0;
+        QObject::connect(&page, &PlaylistPage::removeFromPlaylistRequested,
+                         &page, [&](const QString &pid, const QString &tid) {
+                             QCOMPARE(pid, QLatin1String(Playlist::kRecentId));
+                             QCOMPARE(tid, t.id);
+                             ++removeEmitted;
+                             Playlist empty = recent;
+                             empty.trackIds.clear();
+                             // Mirror playlistContentChanged + playlistsChanged double refresh
+                             page.setPlaylistData(empty, {}, {}, QString());
+                             page.setPlaylistData(empty, {}, {}, QString());
+                         });
+
+        QPushButton *removeBtn = nullptr;
+        for (QPushButton *btn : page.findChildren<QPushButton *>()) {
+            if (btn->text() == QStringLiteral("移出")) {
+                removeBtn = btn;
+                break;
+            }
+        }
+        QVERIFY(removeBtn != nullptr);
+        removeBtn->click();
+        QCoreApplication::processEvents();
+
+        QCOMPARE(removeEmitted, 1);
+        bool foundEmptyLabel = false;
+        for (QLabel *lbl : page.findChildren<QLabel *>()) {
+            if (lbl->text().contains(QStringLiteral("该歌单暂无曲目"))) {
+                foundEmptyLabel = true;
+                break;
+            }
+        }
+        QVERIFY(foundEmptyLabel);
+    }
+
+    void removingLastQueueItemFromStageDoesNotCrash()
+    {
+        QWidget host;
+        host.resize(1280, 800);
+        auto *stage = new NowPlayingOverlay(nullptr, &host);
+        stage->setGeometry(0, 0, 1280, 800);
+        stage->showQueueTab(true);
+        host.show();
+        stage->show();
+        QVERIFY(QTest::qWaitForWindowExposed(&host));
+
+        Track t;
+        t.id = QStringLiteral("trk-q-1");
+        t.filePath = QStringLiteral("C:/DemoMusic/q.mp3");
+        t.title = QStringLiteral("Queue Track");
+        t.artist = QStringLiteral("Artist");
+        t.durationMs = 120000;
+
+        stage->setQueue({t}, 0);
+        QCoreApplication::processEvents();
+
+        int removeEmitted = 0;
+        QObject::connect(stage, &NowPlayingOverlay::removeQueueItemRequested,
+                         stage, [&](int idx) {
+                             QCOMPARE(idx, 0);
+                             ++removeEmitted;
+                             stage->setQueue({}, -1);
+                         });
+
+        auto *queueList = stage->findChild<QListWidget *>();
+        QVERIFY(queueList != nullptr);
+        QCOMPARE(queueList->count(), 1);
+
+        QPushButton *rmBtn = nullptr;
+        for (QPushButton *btn : queueList->findChildren<QPushButton *>()) {
+            if (btn->text() == QStringLiteral("×")) {
+                rmBtn = btn;
+                break;
+            }
+        }
+        QVERIFY(rmBtn != nullptr);
+        rmBtn->click();
+        QCoreApplication::processEvents();
+
+        QCOMPARE(removeEmitted, 1);
+        QCOMPARE(queueList->count(), 0);
     }
 };
 

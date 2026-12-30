@@ -1,14 +1,18 @@
 #include "ui/mainwindow.h"
+#include "core/diagnostics/crashlogger.h"
 #include "ui/dialogs/dbsettingsdialog.h"
+#include "ui/dialogs/diagnosticsdialog.h"
 #include "ui/dialogs/playlistdialog.h"
 #include "ui/widgets/styledecorator.h"
 
 #include <QApplication>
+#include <QCursor>
 #include <QDir>
 #include <QFileDialog>
 #include <QHBoxLayout>
 #include <QKeyEvent>
 #include <QLineEdit>
+#include <QPaintEvent>
 #include <QPainter>
 #include <QPlainTextEdit>
 #include <QShortcut>
@@ -39,9 +43,10 @@ MainWindow::MainWindow(bool skipIntro, const QString &verifyOutDir, QWidget *par
     m_playlists = new PlaylistManager(m_db, this);
     m_playback = new PlaybackController(m_db, m_library, this);
 
-    // Restore saved art style
+    // Restore saved art style & mascot preference
     const QString savedStyle = m_db->getSetting(QStringLiteral("theme/style"), QStringLiteral("memphis"));
     ThemeManager::instance().setStyle(ThemeManager::styleFromId(savedStyle));
+    m_mascotVisible = m_db->getSetting(QStringLiteral("ui/mascot_visible"), QStringLiteral("1")) != QLatin1String("0");
 
     setupUi();
     bindSignals();
@@ -75,7 +80,7 @@ MainWindow::MainWindow(bool skipIntro, const QString &verifyOutDir, QWidget *par
     } else if (!skipIntro) {
         m_splash = new SplashIntroWidget(this);
         m_splash->setGeometry(rect());
-        m_splash->start(2600);
+        m_splash->start(3000);
     }
 }
 
@@ -123,6 +128,11 @@ void MainWindow::setupUi()
     // Overlays
     m_stage = new NowPlayingOverlay(m_coverCache, this);
     m_ripple = new RippleTransitionOverlay(this);
+    m_sparkOverlay = new SparkBurstOverlay(this);
+    m_mascot = new MascotCompanionWidget(92, this);
+    connect(m_mascot, &MascotCompanionWidget::hideRequested, this, &MainWindow::onToggleMascot);
+    m_mascot->setVisible(m_mascotVisible);
+    repositionMascot();
     m_toast = new ToastBanner(this);
 }
 
@@ -145,6 +155,8 @@ void MainWindow::bindSignals()
     });
     connect(m_topBar, &TopBarWidget::viewModeChanged, m_libraryPage, &LibraryPage::setViewMode);
     connect(m_topBar, &TopBarWidget::dbSettingsRequested, this, &MainWindow::onOpenDbSettings);
+    connect(m_topBar, &TopBarWidget::diagnosticsRequested, this, &MainWindow::onOpenDiagnostics);
+    connect(m_topBar, &TopBarWidget::toggleMascotRequested, this, &MainWindow::onToggleMascot);
 
     // Sidebar
     connect(m_sidebar, &SidebarWidget::librarySelected, this, [this]() {
@@ -185,6 +197,9 @@ void MainWindow::bindSignals()
     connect(m_libraryPage, &LibraryPage::enqueueNextRequested, m_playback, &PlaybackController::enqueueNext);
     connect(m_libraryPage, &LibraryPage::toggleFavoriteRequested, this, [this](const QString &tid) {
         const bool nowFav = m_playlists->toggleFavorite(tid);
+        if (m_sparkOverlay) {
+            m_sparkOverlay->triggerAtGlobal(QCursor::pos(), ThemeManager::instance().palette().primary(), 116);
+        }
         showToast(nowFav ? QStringLiteral("已收藏至「我喜欢的音乐」") : QStringLiteral("已取消收藏"));
     });
     connect(m_libraryPage, &LibraryPage::addToPlaylistRequested, this, [this](const QString &pid, const QString &tid) {
@@ -216,12 +231,15 @@ void MainWindow::bindSignals()
     // Playlists
     connect(m_playlists, &PlaylistManager::playlistsChanged, this, [this]() {
         m_sidebar->setPlaylists(m_playlists->allPlaylists());
-        refreshLibraryView();
-        refreshActivePlaylistView();
+        if (m_activeNavKey == QLatin1String("library")) {
+            refreshLibraryView();
+        }
         refreshTrackIndicators();
     });
-    connect(m_playlists, &PlaylistManager::playlistContentChanged, this, [this](const QString &) {
-        refreshActivePlaylistView();
+    connect(m_playlists, &PlaylistManager::playlistContentChanged, this, [this](const QString &pid) {
+        if (pid == m_activeNavKey) {
+            refreshActivePlaylistView();
+        }
         refreshTrackIndicators();
     });
     connect(m_playlists, &PlaylistManager::statusMessage, this, &MainWindow::showToast);
@@ -248,6 +266,9 @@ void MainWindow::bindSignals()
     connect(m_playback, &PlaybackController::playbackStateChanged, this, [this](bool playing) {
         m_dock->setPlaying(playing);
         m_stage->setPlaying(playing);
+        if (m_mascot) {
+            m_mascot->setPlaying(playing);
+        }
     });
     connect(m_playback, &PlaybackController::currentTrackChanged, this, [this](const Track &) {
         refreshTrackIndicators();
@@ -255,12 +276,18 @@ void MainWindow::bindSignals()
         refreshActivePlaylistView();
     });
     connect(m_playback, &PlaybackController::positionChanged, this, [this](qint64 pos) {
-        m_dock->setPosition(pos, m_playback->durationMs());
-        m_stage->setPosition(pos, m_playback->durationMs());
+        if (m_stage && m_stage->isOpen()) {
+            m_stage->setPosition(pos, m_playback->durationMs());
+        } else {
+            m_dock->setPosition(pos, m_playback->durationMs());
+        }
     });
     connect(m_playback, &PlaybackController::durationChanged, this, [this](qint64 dur) {
-        m_dock->setPosition(m_playback->positionMs(), dur);
-        m_stage->setPosition(m_playback->positionMs(), dur);
+        if (m_stage && m_stage->isOpen()) {
+            m_stage->setPosition(m_playback->positionMs(), dur);
+        } else {
+            m_dock->setPosition(m_playback->positionMs(), dur);
+        }
     });
     connect(m_playback, &PlaybackController::volumeChanged, this, [this](int pct, bool muted) {
         m_dock->setVolume(pct, muted);
@@ -293,9 +320,18 @@ void MainWindow::bindSignals()
     connect(m_dock, &PlayerDockWidget::toggleFavoriteRequested, this, [this]() {
         if (m_playback->hasCurrent()) {
             m_playlists->toggleFavorite(m_playback->currentTrack().id);
+            if (m_sparkOverlay) {
+                m_sparkOverlay->triggerAtGlobal(QCursor::pos(), ThemeManager::instance().palette().primary(), 110);
+            }
         }
     });
-    connect(m_dock, &PlayerDockWidget::openStageRequested, m_stage, &NowPlayingOverlay::openStage);
+    connect(m_dock, &PlayerDockWidget::openStageRequested, this, [this](bool showQueue) {
+        if (m_mascot) {
+            m_mascot->hide();
+        }
+        m_stage->setPosition(m_playback->positionMs(), m_playback->durationMs());
+        m_stage->openStage(showQueue);
+    });
 
     // Stage Overlay Controls
     connect(m_stage, &NowPlayingOverlay::styleSelected, this, [this](ArtStyle st, const QPoint &origin) {
@@ -306,6 +342,9 @@ void MainWindow::bindSignals()
     connect(m_stage, &NowPlayingOverlay::toggleFavoriteRequested, this, [this]() {
         if (m_playback->hasCurrent()) {
             m_playlists->toggleFavorite(m_playback->currentTrack().id);
+            if (m_sparkOverlay) {
+                m_sparkOverlay->triggerAtGlobal(QCursor::pos(), ThemeManager::instance().palette().primary(), 116);
+            }
         }
     });
     connect(m_stage, &NowPlayingOverlay::togglePlayPauseRequested, m_playback, &PlaybackController::togglePlayPause);
@@ -319,6 +358,13 @@ void MainWindow::bindSignals()
     connect(m_stage, &NowPlayingOverlay::removeQueueItemRequested, m_playback, &PlaybackController::removeQueueItem);
     connect(m_stage, &NowPlayingOverlay::moveQueueItemRequested, m_playback, &PlaybackController::moveQueueItem);
     connect(m_stage, &NowPlayingOverlay::clearQueueRequested, m_playback, &PlaybackController::clearQueue);
+    connect(m_stage, &NowPlayingOverlay::stageClosed, this, [this]() {
+        m_dock->setPosition(m_playback->positionMs(), m_playback->durationMs());
+        if (m_mascot && m_mascotVisible) {
+            m_mascot->show();
+            repositionMascot();
+        }
+    });
 
     // Search Shortcuts (Ctrl+K / Ctrl+F)
     auto *scK = new QShortcut(QKeySequence(QStringLiteral("Ctrl+K")), this);
@@ -406,6 +452,9 @@ void MainWindow::refreshTrackIndicators()
     }
     m_dock->setTrackInfo(cur, cov, fav);
     m_stage->setTrack(cur, fav);
+    if (m_mascot) {
+        m_mascot->setCurrentTrackTitle(cur.isValid() ? cur.displayTitle() : QString());
+    }
 }
 
 void MainWindow::onImportFolder()
@@ -474,15 +523,68 @@ void MainWindow::onOpenDbSettings()
     }
 }
 
+QString MainWindow::buildRuntimeSnapshot() const
+{
+    QString s;
+    s += QStringLiteral("数据库驱动   : %1\n").arg(m_db ? m_db->activeDriver() : QStringLiteral("N/A"));
+    s += QStringLiteral("数据库路径   : %1\n").arg(m_db ? m_db->activeDatabasePath() : QStringLiteral("N/A"));
+    s += QStringLiteral("当前艺术风格 : %1\n").arg(ThemeManager::instance().palette().name);
+    s += QStringLiteral("本地曲库数量 : %1 首\n").arg(m_library ? m_library->allTracks().size() : 0);
+    s += QStringLiteral("歌单数量     : %1 个\n").arg(m_playlists ? m_playlists->allPlaylists().size() : 0);
+    s += QStringLiteral("播放队列数量 : %1 首\n").arg(m_playback ? m_playback->queueTracks().size() : 0);
+    s += QStringLiteral("当前播放曲目 : %1\n").arg(
+        (m_playback && m_playback->hasCurrent()) ? m_playback->currentTrack().displayTitle() : QStringLiteral("无"));
+    s += QStringLiteral("BAE 动效帧   : splash=%1, pulse=%2, spark=%3\n")
+             .arg(BaeMotionLibrary::instance().splashFrameCount())
+             .arg(BaeMotionLibrary::instance().pulseFrameCount())
+             .arg(BaeMotionLibrary::instance().sparkFrameCount());
+    return s;
+}
+
+void MainWindow::onOpenDiagnostics()
+{
+    DiagnosticsDialog dlg(buildRuntimeSnapshot(), this);
+    dlg.exec();
+}
+
+void MainWindow::onToggleMascot()
+{
+    m_mascotVisible = !m_mascotVisible;
+    if (m_db) {
+        m_db->setSetting(QStringLiteral("ui/mascot_visible"), m_mascotVisible ? QStringLiteral("1") : QStringLiteral("0"));
+    }
+    if (m_mascot) {
+        m_mascot->setVisible(m_mascotVisible && !(m_stage && m_stage->isOpen()));
+        if (m_mascotVisible) {
+            repositionMascot();
+            m_mascot->say(QStringLiteral("本喵回来陪你啦喵♪"), 2200);
+        }
+    }
+}
+
+void MainWindow::repositionMascot()
+{
+    if (!m_mascot) {
+        return;
+    }
+    const int x = width() - m_mascot->width() - 22;
+    const int y = height() - m_mascot->height() - 94;
+    m_mascot->move(qMax(16, x), qMax(68, y));
+    if (m_mascot->isVisible()) {
+        m_mascot->raise();
+    }
+}
+
 void MainWindow::showToast(const QString &msg, bool isError)
 {
     m_toast->showMessage(msg, isError);
 }
 
-void MainWindow::paintEvent(QPaintEvent *)
+void MainWindow::paintEvent(QPaintEvent *event)
 {
     QPainter p(this);
-    StyleDecorator::paintBackground(p, rect(), ThemeManager::instance().currentStyle());
+    StyleDecorator::paintBackground(p, rect(), ThemeManager::instance().currentStyle(),
+                                    event ? event->rect() : QRect());
 }
 
 void MainWindow::resizeEvent(QResizeEvent *event)
@@ -490,6 +592,12 @@ void MainWindow::resizeEvent(QResizeEvent *event)
     QMainWindow::resizeEvent(event);
     if (m_stage && m_stage->isOpen()) {
         m_stage->setGeometry(rect());
+    }
+    if (m_mascot) {
+        repositionMascot();
+    }
+    if (m_sparkOverlay && m_sparkOverlay->isVisible()) {
+        m_sparkOverlay->setGeometry(rect());
     }
     if (m_splash && m_splash->isVisible()) {
         m_splash->setGeometry(rect());
@@ -599,16 +707,22 @@ void MainWindow::exportVerificationScreenshots(const QString &outDir)
         grab().save(QDir(outDir).filePath(name));
     };
 
-    // 1. Intro animation keyframes: converging white lines & white line-art smiling face
+    // 1. BAE GPU-rendered intro animation keyframes: converging white lines & white line-art smiling face
     SplashIntroWidget intro(this);
     intro.setGeometry(rect());
     intro.show();
     intro.raise();
     intro.renderAtProgress(0.28);
     saveGrab(QStringLiteral("01_intro_lines.png"));
-    intro.renderAtProgress(0.68);
+    intro.renderAtProgress(0.70);
     saveGrab(QStringLiteral("02_intro_smile.png"));
     intro.hide();
+
+    if (m_mascot) {
+        m_mascot->setVisible(true);
+        m_mascot->setPlaying(true);
+        repositionMascot();
+    }
 
     // 2. Five art styles in F-Pattern Library Workspace
     const QVector<QPair<ArtStyle, QString>> styles = {
@@ -653,6 +767,9 @@ void MainWindow::exportVerificationScreenshots(const QString &outDir)
         {78000, QStringLiteral("所有未曾说出口的话，都化作琴声回荡")},
         {98000, QStringLiteral("直到黎明将长夜轻轻折叠")}
     };
+    if (m_mascot) {
+        m_mascot->hide();
+    }
     m_stage->setGeometry(rect());
     m_stage->setLyrics(sampleLyrics, QStringLiteral("UTF-8"), 0, QString());
     m_stage->setPosition(42000, 282000);
@@ -665,4 +782,8 @@ void MainWindow::exportVerificationScreenshots(const QString &outDir)
     applyStyleWithRipple(ArtStyle::Watercolor, QPoint(width() / 2, 32), false);
     saveGrab(QStringLiteral("11_vinyl_stage_watercolor.png"));
     m_stage->hide();
+    if (m_mascot && m_mascotVisible) {
+        m_mascot->show();
+        repositionMascot();
+    }
 }
