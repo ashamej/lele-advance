@@ -164,7 +164,8 @@ bool PlaylistManager::updatePlaylist(const QString &playlistId,
                                      const QString &description,
                                      const QString &accentColorHex)
 {
-    auto it = m_states.find(playlistId);
+    const QString pid = playlistId;
+    auto it = m_states.find(pid);
     if (it == m_states.end()) {
         emit statusMessage(QStringLiteral("E4202：目标歌单不存在"), true);
         return false;
@@ -187,13 +188,14 @@ bool PlaylistManager::updatePlaylist(const QString &playlistId,
         m_db->upsertPlaylist(it.value().meta);
     }
     emit playlistsChanged();
-    emit playlistContentChanged(playlistId);
+    emit playlistContentChanged(pid);
     return true;
 }
 
 bool PlaylistManager::deletePlaylist(const QString &playlistId)
 {
-    auto it = m_states.find(playlistId);
+    const QString pid = playlistId;
+    auto it = m_states.find(pid);
     if (it == m_states.end()) {
         emit statusMessage(QStringLiteral("E4202：目标歌单不存在"), true);
         return false;
@@ -202,12 +204,12 @@ bool PlaylistManager::deletePlaylist(const QString &playlistId)
         emit statusMessage(QStringLiteral("E4102：系统内置歌单不支持删除或重命名"), true);
         return false;
     }
-    if (m_db && !m_db->deletePlaylist(playlistId)) {
+    if (m_db && !m_db->deletePlaylist(pid)) {
         emit statusMessage(m_db->lastError(), true);
         return false;
     }
     m_states.erase(it);
-    m_order.removeAll(playlistId);
+    m_order.removeAll(pid);
     emit playlistsChanged();
     emit statusMessage(QStringLiteral("已删除自定义歌单"), false);
     return true;
@@ -215,26 +217,29 @@ bool PlaylistManager::deletePlaylist(const QString &playlistId)
 
 bool PlaylistManager::addTrack(const QString &playlistId, const QString &trackId)
 {
-    auto it = m_states.find(playlistId);
+    const QString pid = playlistId;
+    const QString tid = trackId;
+    auto it = m_states.find(pid);
     if (it == m_states.end()) {
         emit statusMessage(QStringLiteral("E4202：目标歌单不存在"), true);
         return false;
     }
-    if (it.value().nodeByTrackId.contains(trackId)) {
+    if (it.value().nodeByTrackId.contains(tid)) {
         emit statusMessage(QStringLiteral("E4201：曲目已存在于该歌单"), false);
         return false;
     }
-    auto *node = it.value().list.pushBack(trackId);
-    it.value().nodeByTrackId.insert(trackId, node);
+    auto *node = it.value().list.pushBack(tid);
+    it.value().nodeByTrackId.insert(tid, node);
     persistOrder(it.value());
-    emit playlistContentChanged(playlistId);
+    emit playlistContentChanged(pid);
     emit playlistsChanged();
     return true;
 }
 
 int PlaylistManager::addTracksBatch(const QString &playlistId, const QStringList &trackIds)
 {
-    auto it = m_states.find(playlistId);
+    const QString pid = playlistId;
+    auto it = m_states.find(pid);
     if (it == m_states.end()) {
         return 0;
     }
@@ -249,7 +254,7 @@ int PlaylistManager::addTracksBatch(const QString &playlistId, const QStringList
     }
     if (added > 0) {
         persistOrder(it.value());
-        emit playlistContentChanged(playlistId);
+        emit playlistContentChanged(pid);
         emit playlistsChanged();
     }
     return added;
@@ -257,25 +262,28 @@ int PlaylistManager::addTracksBatch(const QString &playlistId, const QStringList
 
 bool PlaylistManager::removeTrack(const QString &playlistId, const QString &trackId)
 {
-    auto it = m_states.find(playlistId);
+    const QString pid = playlistId;
+    const QString tid = trackId;
+    auto it = m_states.find(pid);
     if (it == m_states.end()) {
         return false;
     }
-    auto nodeIt = it.value().nodeByTrackId.find(trackId);
+    auto nodeIt = it.value().nodeByTrackId.find(tid);
     if (nodeIt == it.value().nodeByTrackId.end()) {
         return false;
     }
     it.value().list.removeNode(nodeIt.value());
     it.value().nodeByTrackId.erase(nodeIt);
     persistOrder(it.value());
-    emit playlistContentChanged(playlistId);
+    emit playlistContentChanged(pid);
     emit playlistsChanged();
     return true;
 }
 
 bool PlaylistManager::moveTrack(const QString &playlistId, int fromIndex, int toIndex)
 {
-    auto it = m_states.find(playlistId);
+    const QString pid = playlistId;
+    auto it = m_states.find(pid);
     if (it == m_states.end()) {
         return false;
     }
@@ -283,7 +291,7 @@ bool PlaylistManager::moveTrack(const QString &playlistId, int fromIndex, int to
         return false;
     }
     persistOrder(it.value());
-    emit playlistContentChanged(playlistId);
+    emit playlistContentChanged(pid);
     return true;
 }
 
@@ -300,20 +308,21 @@ bool PlaylistManager::toggleFavorite(const QString &trackId)
 
 void PlaylistManager::recordRecentPlay(const QString &trackId)
 {
+    const QString tid = trackId;
     const QString recId = QLatin1String(Playlist::kRecentId);
     auto it = m_states.find(recId);
-    if (it == m_states.end() || trackId.isEmpty()) {
+    if (it == m_states.end() || tid.isEmpty()) {
         return;
     }
-    auto existingIt = it.value().nodeByTrackId.find(trackId);
+    auto existingIt = it.value().nodeByTrackId.find(tid);
     if (existingIt != it.value().nodeByTrackId.end()) {
         auto *node = existingIt.value();
         if (node != it.value().list.head()) {
             it.value().list.moveNodeBefore(node, it.value().list.head());
         }
     } else {
-        auto *node = it.value().list.pushFront(trackId);
-        it.value().nodeByTrackId.insert(trackId, node);
+        auto *node = it.value().list.pushFront(tid);
+        it.value().nodeByTrackId.insert(tid, node);
     }
 
     while (it.value().list.size() > Playlist::kMaxRecentTracks) {

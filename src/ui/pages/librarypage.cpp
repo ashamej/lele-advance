@@ -5,6 +5,7 @@
 #include <QHBoxLayout>
 #include <QHeaderView>
 #include <QMenu>
+#include <QMetaObject>
 #include <QVBoxLayout>
 
 LibraryPage::LibraryPage(CoverCache *coverCache, QWidget *parent)
@@ -288,6 +289,9 @@ void LibraryPage::showAddToPlaylistMenu(const QString &trackId, const QPoint &gl
 void LibraryPage::rebuildTable()
 {
     const StylePalette &pal = ThemeManager::instance().palette();
+    m_table->setCurrentCell(-1, -1);
+    m_table->clearSpans();
+    m_table->clearContents();
     m_table->setRowCount(0);
 
     if (m_tracks.isEmpty()) {
@@ -308,14 +312,17 @@ void LibraryPage::rebuildTable()
             auto *btn = new QPushButton(QStringLiteral("导入本地音乐目录"), empty);
             btn->setObjectName(QStringLiteral("PrimaryButton"));
             btn->setCursor(Qt::PointingHandCursor);
-            connect(btn, &QPushButton::clicked, this, &LibraryPage::importFolderRequested);
+            connect(btn, &QPushButton::clicked, this, [this]() {
+                QMetaObject::invokeMethod(this, [this]() {
+                    emit importFolderRequested();
+                }, Qt::QueuedConnection);
+            });
             el->addWidget(btn, 0, Qt::AlignCenter);
         }
         m_table->setCellWidget(0, 0, empty);
         return;
     }
 
-    m_table->clearSpans();
     m_table->setRowCount(m_tracks.size());
 
     for (int i = 0; i < m_tracks.size(); ++i) {
@@ -388,8 +395,12 @@ void LibraryPage::rebuildTable()
         playBtn->setObjectName(QStringLiteral("IconButton"));
         playBtn->setFixedSize(28, 28);
         playBtn->setToolTip(QStringLiteral("立即播放"));
-        connect(playBtn, &QPushButton::clicked, this, [this, i]() {
-            emit playTrackRequested(m_tracks, i);
+        connect(playBtn, &QPushButton::clicked, this, [this, tracks = m_tracks, i]() {
+            QMetaObject::invokeMethod(this, [this, tracks, i]() {
+                if (i >= 0 && i < tracks.size()) {
+                    emit playTrackRequested(tracks, i);
+                }
+            }, Qt::QueuedConnection);
         });
 
         auto *nextBtn = new QPushButton(QStringLiteral("+1"), actW);
@@ -397,7 +408,9 @@ void LibraryPage::rebuildTable()
         nextBtn->setFixedSize(30, 28);
         nextBtn->setToolTip(QStringLiteral("下一首播放（O(1) 双向链表插队）"));
         connect(nextBtn, &QPushButton::clicked, this, [this, t]() {
-            emit enqueueNextRequested(t);
+            QMetaObject::invokeMethod(this, [this, t]() {
+                emit enqueueNextRequested(t);
+            }, Qt::QueuedConnection);
         });
 
         const bool fav = m_favorites.contains(t.id);
@@ -409,7 +422,9 @@ void LibraryPage::rebuildTable()
         }
         favBtn->setToolTip(fav ? QStringLiteral("取消红心") : QStringLiteral("红心收藏"));
         connect(favBtn, &QPushButton::clicked, this, [this, id = t.id]() {
-            emit toggleFavoriteRequested(id);
+            QMetaObject::invokeMethod(this, [this, id]() {
+                emit toggleFavoriteRequested(id);
+            }, Qt::QueuedConnection);
         });
 
         auto *plBtn = new QPushButton(QStringLiteral("+单"), actW);
@@ -425,7 +440,9 @@ void LibraryPage::rebuildTable()
         delBtn->setFixedHeight(26);
         delBtn->setToolTip(QStringLiteral("仅从曲库索引移除（绝不删除磁盘原音频文件）"));
         connect(delBtn, &QPushButton::clicked, this, [this, id = t.id]() {
-            emit removeTrackRequested(id);
+            QMetaObject::invokeMethod(this, [this, id]() {
+                emit removeTrackRequested(id);
+            }, Qt::QueuedConnection);
         });
 
         actL->addWidget(playBtn);

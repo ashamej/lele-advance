@@ -6,6 +6,7 @@
 #include <QHBoxLayout>
 #include <QHeaderView>
 #include <QMessageBox>
+#include <QMetaObject>
 #include <QVBoxLayout>
 #include <functional>
 
@@ -117,7 +118,10 @@ PlaylistPage::PlaylistPage(CoverCache *coverCache, QWidget *parent)
 
     auto *rtable = new ReorderableTrackTable(card);
     rtable->onRowDropped = [this](int fromRow, int toRow) {
-        emit moveTrackRequested(m_playlist.id, fromRow, toRow);
+        const QString pid = m_playlist.id;
+        QMetaObject::invokeMethod(this, [this, pid, fromRow, toRow]() {
+            emit moveTrackRequested(pid, fromRow, toRow);
+        }, Qt::QueuedConnection);
     };
     m_table = rtable;
     m_table->setColumnCount(6);
@@ -182,6 +186,9 @@ void PlaylistPage::setPlaylistData(const Playlist &playlist,
 void PlaylistPage::rebuildTable()
 {
     const StylePalette &pal = ThemeManager::instance().palette();
+    m_table->setCurrentCell(-1, -1);
+    m_table->clearSpans();
+    m_table->clearContents();
     m_table->setRowCount(0);
 
     if (m_tracks.isEmpty()) {
@@ -195,7 +202,6 @@ void PlaylistPage::rebuildTable()
         return;
     }
 
-    m_table->clearSpans();
     m_table->setRowCount(m_tracks.size());
 
     for (int i = 0; i < m_tracks.size(); ++i) {
@@ -255,13 +261,16 @@ void PlaylistPage::rebuildTable()
         actL->setContentsMargins(0, 0, 4, 0);
         actL->setSpacing(3);
 
+        const QString pid = m_playlist.id;
         auto *upBtn = new QPushButton(QStringLiteral("↑"), actW);
         upBtn->setObjectName(QStringLiteral("SmallSquareBtn"));
         upBtn->setFixedSize(28, 26);
         upBtn->setEnabled(i > 0);
         upBtn->setToolTip(QStringLiteral("上移"));
-        connect(upBtn, &QPushButton::clicked, this, [this, i]() {
-            emit moveTrackRequested(m_playlist.id, i, i - 1);
+        connect(upBtn, &QPushButton::clicked, this, [this, pid, i]() {
+            QMetaObject::invokeMethod(this, [this, pid, i]() {
+                emit moveTrackRequested(pid, i, i - 1);
+            }, Qt::QueuedConnection);
         });
 
         auto *downBtn = new QPushButton(QStringLiteral("↓"), actW);
@@ -269,8 +278,10 @@ void PlaylistPage::rebuildTable()
         downBtn->setFixedSize(28, 26);
         downBtn->setEnabled(i + 1 < m_tracks.size());
         downBtn->setToolTip(QStringLiteral("下移"));
-        connect(downBtn, &QPushButton::clicked, this, [this, i]() {
-            emit moveTrackRequested(m_playlist.id, i, i + 1);
+        connect(downBtn, &QPushButton::clicked, this, [this, pid, i]() {
+            QMetaObject::invokeMethod(this, [this, pid, i]() {
+                emit moveTrackRequested(pid, i, i + 1);
+            }, Qt::QueuedConnection);
         });
 
         auto *nxtBtn = new QPushButton(QStringLiteral("+1"), actW);
@@ -278,7 +289,9 @@ void PlaylistPage::rebuildTable()
         nxtBtn->setFixedSize(30, 26);
         nxtBtn->setToolTip(QStringLiteral("下一首播放"));
         connect(nxtBtn, &QPushButton::clicked, this, [this, t]() {
-            emit enqueueNextRequested(t);
+            QMetaObject::invokeMethod(this, [this, t]() {
+                emit enqueueNextRequested(t);
+            }, Qt::QueuedConnection);
         });
 
         const bool fav = m_favorites.contains(t.id);
@@ -289,15 +302,19 @@ void PlaylistPage::rebuildTable()
             favBtn->setStyleSheet(QStringLiteral("color: #FA2D48;"));
         }
         connect(favBtn, &QPushButton::clicked, this, [this, id = t.id]() {
-            emit toggleFavoriteRequested(id);
+            QMetaObject::invokeMethod(this, [this, id]() {
+                emit toggleFavoriteRequested(id);
+            }, Qt::QueuedConnection);
         });
 
         auto *rmBtn = new QPushButton(QStringLiteral("移出"), actW);
         rmBtn->setObjectName(QStringLiteral("GhostButton"));
         rmBtn->setFixedHeight(26);
         rmBtn->setToolTip(QStringLiteral("仅移出歌单，不删除曲库或磁盘文件"));
-        connect(rmBtn, &QPushButton::clicked, this, [this, id = t.id]() {
-            emit removeFromPlaylistRequested(m_playlist.id, id);
+        connect(rmBtn, &QPushButton::clicked, this, [this, pid, id = t.id]() {
+            QMetaObject::invokeMethod(this, [this, pid, id]() {
+                emit removeFromPlaylistRequested(pid, id);
+            }, Qt::QueuedConnection);
         });
 
         actL->addWidget(upBtn);
