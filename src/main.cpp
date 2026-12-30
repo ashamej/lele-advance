@@ -1,4 +1,5 @@
 #include "ui/mainwindow.h"
+#include "core/diagnostics/crashlogger.h"
 
 #include <QApplication>
 #include <QCommandLineOption>
@@ -25,6 +26,7 @@ int main(int argc, char *argv[])
     app.setApplicationDisplayName(QStringLiteral("乐乐声场 · Lele Pulse"));
     app.setOrganizationName(QStringLiteral("XuelianTech"));
     app.setWindowIcon(QIcon(QStringLiteral(":/images/app_icon.png")));
+    CrashLogger::instance().install();
 
     QFont defaultFont(QStringLiteral("Microsoft YaHei UI"), 10);
     app.setFont(defaultFont);

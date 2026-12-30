@@ -1,3 +1,4 @@
+#include "core/diagnostics/crashlogger.h"
 #include "core/lyrics/lyricparser.h"
 #include "core/metadata/covercache.h"
 #include "core/metadata/locallibrarymanager.h"
@@ -215,6 +216,7 @@ private slots:
     void testDatabaseSchemaMigrationAndMySqlFallback();
     void testPlaylistLifecycleAndReorder();
     void testLocalLibraryAsyncScanAndSafeRemove();
+    void testCrashLoggerAndExport();
 };
 
 void TestCore::testDoublyLinkedListInvariants()
@@ -486,6 +488,33 @@ void TestCore::testLocalLibraryAsyncScanAndSafeRemove()
     QCOMPARE(lib.allTracks().size(), 1);
     QVERIFY(QFileInfo::exists(wav1));
     QVERIFY(QFileInfo::exists(mp32));
+}
+
+void TestCore::testCrashLoggerAndExport()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+
+    auto &logger = CrashLogger::instance();
+    logger.install(dir.path());
+    logger.recordMessage(QStringLiteral("INFO "), QStringLiteral("CrashLogger unit test line"));
+
+    const QString crashPath = logger.generateTestCrashReport(QStringLiteral("UnitTest simulated crash"));
+    QVERIFY(!crashPath.isEmpty());
+    QVERIFY(QFileInfo::exists(crashPath));
+    QVERIFY(!logger.listCrashFiles().isEmpty());
+
+    const QString exportPath = dir.filePath(QStringLiteral("exported_diag.log"));
+    QString err;
+    QVERIFY(logger.exportDiagnosticReport(exportPath, QStringLiteral("Tracks=42\nStyle=Memphis"), &err));
+    QVERIFY(QFileInfo::exists(exportPath));
+
+    QFile ef(exportPath);
+    QVERIFY(ef.open(QIODevice::ReadOnly | QIODevice::Text));
+    const QString body = QString::fromUtf8(ef.readAll());
+    QVERIFY(body.contains(QStringLiteral("DIAGNOSTIC_TEST_CRASH")));
+    QVERIFY(body.contains(QStringLiteral("Tracks=42")));
+    QVERIFY(body.contains(QStringLiteral("CrashLogger unit test line")));
 }
 
 QTEST_MAIN(TestCore)
