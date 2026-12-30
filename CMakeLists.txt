@@ -43,6 +43,8 @@ set(CORE_SOURCES
     src/core/playback/playbackcontroller.cpp
     src/core/playlist/playlistmanager.h
     src/core/playlist/playlistmanager.cpp
+    src/core/diagnostics/crashlogger.h
+    src/core/diagnostics/crashlogger.cpp
 )
 
 set(UI_SOURCES
@@ -52,6 +54,10 @@ set(UI_SOURCES
     src/ui/theme/rippleoverlay.cpp
     src/ui/widgets/styledecorator.h
     src/ui/widgets/styledecorator.cpp
+    src/ui/widgets/baemotionsprite.h
+    src/ui/widgets/baemotionsprite.cpp
+    src/ui/widgets/mascotcompanionwidget.h
+    src/ui/widgets/mascotcompanionwidget.cpp
     src/ui/widgets/splashintrowidget.h
     src/ui/widgets/splashintrowidget.cpp
     src/ui/widgets/clickablebarslider.h
@@ -74,6 +80,8 @@ set(UI_SOURCES
     src/ui/dialogs/playlistdialog.cpp
     src/ui/dialogs/dbsettingsdialog.h
     src/ui/dialogs/dbsettingsdialog.cpp
+    src/ui/dialogs/diagnosticsdialog.h
+    src/ui/dialogs/diagnosticsdialog.cpp
     src/ui/mainwindow.h
     src/ui/mainwindow.cpp
 )
@@ -90,6 +98,7 @@ target_link_libraries(lele_core PUBLIC
 
 if(WIN32)
     target_compile_definitions(lele_core PUBLIC NOMINMAX WIN32_LEAN_AND_MEAN)
+    target_link_libraries(lele_core PUBLIC dbghelp)
 endif()
 
 set(APP_ICON_RC "")

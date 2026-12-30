@@ -71,7 +71,7 @@ TopBarWidget::TopBarWidget(QWidget *parent)
     lay->addWidget(m_logoLabel);
 
     auto *brandWrap = new QWidget(this);
-    brandWrap->setFixedWidth(132);
+    brandWrap->setFixedWidth(126);
     auto *brandCol = new QVBoxLayout(brandWrap);
     brandCol->setSpacing(0);
     brandCol->setContentsMargins(0, 0, 0, 0);
@@ -92,7 +92,7 @@ TopBarWidget::TopBarWidget(QWidget *parent)
 
     // Center: Real-time Trie search box with hit badge
     auto *searchWrap = new QWidget(this);
-    searchWrap->setMinimumWidth(160);
+    searchWrap->setMinimumWidth(104);
     auto *searchLay = new QHBoxLayout(searchWrap);
     searchLay->setContentsMargins(0, 0, 0, 0);
     searchLay->setSpacing(2);
@@ -130,13 +130,13 @@ TopBarWidget::TopBarWidget(QWidget *parent)
     // Right: Import actions
     auto *importFolderBtn = new QPushButton(QStringLiteral("导入目录"), this);
     importFolderBtn->setObjectName(QStringLiteral("PrimaryButton"));
-    importFolderBtn->setFixedSize(76, 38);
+    importFolderBtn->setFixedSize(70, 38);
     importFolderBtn->setCursor(Qt::PointingHandCursor);
     connect(importFolderBtn, &QPushButton::clicked, this, &TopBarWidget::importFolderRequested);
     lay->addWidget(importFolderBtn);
 
     auto *importFilesBtn = new QPushButton(QStringLiteral("添加文件"), this);
-    importFilesBtn->setFixedSize(76, 38);
+    importFilesBtn->setFixedSize(70, 38);
     importFilesBtn->setCursor(Qt::PointingHandCursor);
     connect(importFilesBtn, &QPushButton::clicked, this, &TopBarWidget::importFilesRequested);
     lay->addWidget(importFilesBtn);
@@ -144,7 +144,7 @@ TopBarWidget::TopBarWidget(QWidget *parent)
     // 5-Style Switcher Pills
     auto *styleFrame = new QFrame(this);
     styleFrame->setObjectName(QStringLiteral("SegmentGroup"));
-    styleFrame->setFixedSize(318, 38);
+    styleFrame->setFixedSize(288, 38);
     auto *styleLay = new QHBoxLayout(styleFrame);
     styleLay->setContentsMargins(2, 1, 2, 1);
     styleLay->setSpacing(0);
@@ -152,7 +152,7 @@ TopBarWidget::TopBarWidget(QWidget *parent)
         const StylePalette &sp = ThemeManager::paletteFor(st);
         auto *btn = new QPushButton(sp.shortName, styleFrame);
         btn->setObjectName(QStringLiteral("StylePill"));
-        btn->setFixedSize(62, 32);
+        btn->setFixedSize(56, 32);
         btn->setCursor(Qt::PointingHandCursor);
         btn->setIcon(QIcon(makeColorDot(sp.primary(), 6)));
         btn->setIconSize(QSize(6, 6));
@@ -169,14 +169,14 @@ TopBarWidget::TopBarWidget(QWidget *parent)
     // 3-Way View Mode Toggle (F-List / Grid / Z-Showcase)
     auto *viewFrame = new QFrame(this);
     viewFrame->setObjectName(QStringLiteral("SegmentGroup"));
-    viewFrame->setFixedSize(172, 38);
+    viewFrame->setFixedSize(156, 38);
     auto *viewLay = new QHBoxLayout(viewFrame);
     viewLay->setContentsMargins(1, 1, 1, 1);
     viewLay->setSpacing(0);
     const QVector<std::tuple<LibraryViewMode, QString, int>> modes = {
-        {LibraryViewMode::FList, QStringLiteral("F型列表"), 60},
-        {LibraryViewMode::Grid, QStringLiteral("网格"), 46},
-        {LibraryViewMode::ZShowcase, QStringLiteral("Z型展陈"), 60}
+        {LibraryViewMode::FList, QStringLiteral("F型列表"), 54},
+        {LibraryViewMode::Grid, QStringLiteral("网格"), 44},
+        {LibraryViewMode::ZShowcase, QStringLiteral("Z型展陈"), 54}
     };
     for (const auto &entry : modes) {
         auto *btn = new QPushButton(std::get<1>(entry), viewFrame);
@@ -193,13 +193,28 @@ TopBarWidget::TopBarWidget(QWidget *parent)
     }
     lay->addWidget(viewFrame);
 
-    // DB Settings button
+    // Mascot toggle, DB Settings & Diagnostics buttons
+    auto *mascotBtn = new QPushButton(QStringLiteral("小人"), this);
+    mascotBtn->setObjectName(QStringLiteral("GhostButton"));
+    mascotBtn->setFixedSize(44, 36);
+    mascotBtn->setCursor(Qt::PointingHandCursor);
+    mascotBtn->setToolTip(QStringLiteral("显示 / 隐藏 Q 版陪伴小人"));
+    connect(mascotBtn, &QPushButton::clicked, this, &TopBarWidget::toggleMascotRequested);
+    lay->addWidget(mascotBtn);
+
     auto *dbBtn = new QPushButton(QStringLiteral("存储"), this);
-    dbBtn->setFixedSize(54, 38);
+    dbBtn->setFixedSize(46, 38);
     dbBtn->setCursor(Qt::PointingHandCursor);
     dbBtn->setToolTip(QStringLiteral("数据库持久化设置（SQLite / MySQL）"));
     connect(dbBtn, &QPushButton::clicked, this, &TopBarWidget::dbSettingsRequested);
     lay->addWidget(dbBtn);
+
+    auto *diagBtn = new QPushButton(QStringLiteral("诊断"), this);
+    diagBtn->setFixedSize(46, 38);
+    diagBtn->setCursor(Qt::PointingHandCursor);
+    diagBtn->setToolTip(QStringLiteral("查看运行日志与导出崩溃诊断报告"));
+    connect(diagBtn, &QPushButton::clicked, this, &TopBarWidget::diagnosticsRequested);
+    lay->addWidget(diagBtn);
 
     updateBrandIcon();
     refreshStylePills();

@@ -35,6 +35,8 @@ signals:
     void styleSelected(ArtStyle style, const QPoint &globalOrigin);
     void viewModeChanged(LibraryViewMode mode);
     void dbSettingsRequested();
+    void diagnosticsRequested();
+    void toggleMascotRequested();
 
 private:
     void refreshStylePills();

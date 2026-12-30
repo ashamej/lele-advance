@@ -320,6 +320,12 @@ QString ThemeManager::buildStyleSheet() const
         QPushButton#PrimaryButton:hover {
             background-color: %12;
         }
+        #TopBarWidget QPushButton {
+            padding: 4px 6px;
+        }
+        #TopBarWidget QPushButton#PrimaryButton {
+            padding: 4px 8px;
+        }
         QPushButton#PlayCircleButton {
             background-color: %11;
             color: #FFFFFF;
