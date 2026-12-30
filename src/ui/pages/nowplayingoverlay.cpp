@@ -1,12 +1,18 @@
 #include "ui/pages/nowplayingoverlay.h"
+#include "ui/widgets/baemotionsprite.h"
 #include "ui/widgets/styledecorator.h"
 
 #include <QEasingCurve>
 #include <QFrame>
 #include <QHBoxLayout>
+#include <QHideEvent>
+#include <QMetaObject>
 #include <QMouseEvent>
+#include <QPaintDevice>
+#include <QPaintEvent>
 #include <QPainter>
 #include <QPainterPath>
+#include <QShowEvent>
 #include <QStyle>
 #include <QVBoxLayout>
 #include <QWheelEvent>
@@ -20,16 +26,52 @@ VinylArtworkCard::VinylArtworkCard(QWidget *parent)
     , m_timer(new QTimer(this))
 {
     setMinimumSize(380, 340);
-    m_timer->setInterval(16); // ~60fps smooth rotation
+    BaeMotionLibrary::instance().ensureLoaded();
+    m_timer->setTimerType(Qt::PreciseTimer);
+    m_timer->setInterval(16);
     connect(m_timer, &QTimer::timeout, this, [this]() {
-        m_angle = std::fmod(m_angle + 0.45, 360.0);
-        update();
+        const qreal dt = m_elapsed.isValid()
+            ? std::clamp(m_elapsed.restart() / 1000.0, 0.001, 0.05)
+            : 0.016;
+        stepFrame(dt);
     });
+}
+
+void VinylArtworkCard::setExternalClock(bool enabled)
+{
+    m_externalClock = enabled;
+    if (enabled) {
+        m_timer->stop();
+    } else if (m_playing && isVisible() && !m_timer->isActive()) {
+        m_elapsed.restart();
+        m_timer->start();
+    }
+}
+
+void VinylArtworkCard::hideEvent(QHideEvent *event)
+{
+    QWidget::hideEvent(event);
+    m_timer->stop();
+}
+
+void VinylArtworkCard::stepFrame(qreal dt)
+{
+    dt = std::clamp(dt, 0.001, 0.05);
+    m_angle = std::fmod(m_angle + dt * 28.0, 360.0);
+    m_pulseTick += dt * 30.0; // 30fps BAE pulse cycle
+    if (m_pulseTick >= 1.0) {
+        const int advance = int(m_pulseTick);
+        m_pulseTick -= advance;
+        m_pulseFrame += advance;
+    }
+    m_pulseAlpha = std::min(1.0, m_pulseAlpha + dt * 3.0);
+    update();
 }
 
 void VinylArtworkCard::setArtwork(const QPixmap &cover)
 {
     m_cover = cover;
+    ++m_coverRevision;
     update();
 }
 
@@ -37,13 +79,100 @@ void VinylArtworkCard::setPlaying(bool playing)
 {
     m_playing = playing;
     if (playing) {
-        if (!m_timer->isActive()) {
+        m_pulseAlpha = std::max(m_pulseAlpha, 0.25);
+        if (!m_externalClock && isVisible() && !m_timer->isActive()) {
+            m_elapsed.restart();
             m_timer->start();
         }
     } else {
         m_timer->stop();
+        m_pulseAlpha = 0.0;
     }
     update();
+}
+
+void VinylArtworkCard::ensureCaches(qreal cardSize, qreal dpr, const StylePalette &pal)
+{
+    const bool geomChanged = std::abs(m_cachedCardSize - cardSize) > 0.5
+        || std::abs(m_cachedDpr - dpr) > 0.01
+        || m_cachedStyle != pal.style;
+    const bool coverChanged = geomChanged || (m_cachedCoverRevision != m_coverRevision);
+
+    if (geomChanged) {
+        m_cachedCardSize = cardSize;
+        m_cachedDpr = dpr;
+        m_cachedStyle = pal.style;
+
+        const qreal vinylR = cardSize * 0.37;
+        const int discDim = qMax(16, int(std::ceil(vinylR * 2.0)) + 4);
+        QPixmap disc(qRound(discDim * dpr), qRound(discDim * dpr));
+        disc.setDevicePixelRatio(dpr);
+        disc.fill(Qt::transparent);
+
+        QPainter dp(&disc);
+        dp.setRenderHint(QPainter::Antialiasing, true);
+        dp.translate(discDim * 0.5, discDim * 0.5);
+        dp.setPen(QPen(QColor(22, 22, 24), 1.5));
+        dp.setBrush(QColor(28, 28, 32));
+        dp.drawEllipse(QPointF(0, 0), vinylR, vinylR);
+
+        // Concentric vinyl grooves
+        dp.setBrush(Qt::NoBrush);
+        for (int i = 1; i <= 9; ++i) {
+            const qreal gr = vinylR * (0.40 + i * 0.06);
+            dp.setPen(QPen(QColor(255, 255, 255, i % 3 == 0 ? 34 : 16), 1.0));
+            dp.drawEllipse(QPointF(0, 0), gr, gr);
+        }
+        // Center vinyl label + spindle mark
+        dp.setBrush(pal.primary());
+        dp.setPen(QPen(QColor(255, 255, 255, 190), 1.4));
+        dp.drawEllipse(QPointF(0, 0), vinylR * 0.28, vinylR * 0.28);
+        dp.setBrush(pal.canvas());
+        dp.setPen(Qt::NoPen);
+        dp.drawEllipse(QPointF(0, 0), vinylR * 0.065, vinylR * 0.065);
+        // Subtle tick to make rotation visually unmistakable
+        dp.setPen(QPen(QColor(255, 255, 255, 210), 2.0, Qt::SolidLine, Qt::RoundCap));
+        dp.drawLine(QPointF(vinylR * 0.14, 0), QPointF(vinylR * 0.24, 0));
+        dp.end();
+        m_cachedVinylDisc = disc;
+    }
+
+    if (coverChanged) {
+        m_cachedCoverRevision = m_coverRevision;
+        const qreal sleeveSize = cardSize * 0.62;
+        const int sleeveDim = qMax(16, int(std::ceil(sleeveSize)));
+        const int pxDim = qMax(16, qRound(sleeveDim * dpr));
+        QPixmap sleeve(pxDim, pxDim);
+        sleeve.setDevicePixelRatio(dpr);
+        sleeve.fill(Qt::transparent);
+
+        const qreal radius = qMax(4, pal.radiusCard - 2);
+        const QRectF localRect(0.0, 0.0, sleeveSize, sleeveSize);
+        QPainter sp(&sleeve);
+        sp.setRenderHint(QPainter::Antialiasing, true);
+        sp.setRenderHint(QPainter::SmoothPixmapTransform, true);
+        sp.save();
+        QPainterPath sleevePath;
+        sleevePath.addRoundedRect(localRect, radius, radius);
+        sp.setClipPath(sleevePath);
+        if (!m_cover.isNull()) {
+            const int targetPx = qMax(16, qRound(sleeveSize * dpr));
+            const QPixmap scaled = m_cover.scaled(targetPx, targetPx,
+                                                  Qt::KeepAspectRatioByExpanding,
+                                                  Qt::SmoothTransformation);
+            const int sx = qMax(0, (scaled.width() - targetPx) / 2);
+            const int sy = qMax(0, (scaled.height() - targetPx) / 2);
+            sp.drawPixmap(localRect, scaled, QRectF(sx, sy, targetPx, targetPx));
+        } else {
+            sp.fillRect(localRect, pal.canvas());
+        }
+        sp.restore();
+        sp.setPen(QPen(pal.border(), qMax(1, pal.borderWidth)));
+        sp.setBrush(Qt::NoBrush);
+        sp.drawRoundedRect(localRect.adjusted(0.5, 0.5, -0.5, -0.5), radius, radius);
+        sp.end();
+        m_cachedSleeve = sleeve;
+    }
 }
 
 void VinylArtworkCard::paintEvent(QPaintEvent *)
@@ -56,6 +185,12 @@ void VinylArtworkCard::paintEvent(QPaintEvent *)
     const qreal w = width();
     const qreal h = height();
     const qreal cardSize = std::min(w - 20.0, h - 20.0);
+    if (cardSize <= 20.0) {
+        return;
+    }
+    const qreal dpr = p.device() ? p.device()->devicePixelRatioF() : 1.0;
+    ensureCaches(cardSize, dpr, pal);
+
     const QRectF cardRect((w - cardSize) * 0.5, (h - cardSize) * 0.5, cardSize, cardSize);
 
     // Tactile frame card matching Stitch reference
@@ -67,52 +202,38 @@ void VinylArtworkCard::paintEvent(QPaintEvent *)
     const qreal vinylR = cardSize * 0.37;
     const QPointF vinylCenter(cardRect.left() + cardSize * 0.58, cardRect.center().y() + cardSize * 0.02);
 
-    p.save();
-    p.translate(vinylCenter);
-    p.rotate(m_angle);
-    p.setPen(QPen(QColor(22, 22, 24), 1.5));
-    p.setBrush(QColor(28, 28, 32));
-    p.drawEllipse(QPointF(0, 0), vinylR, vinylR);
-
-    // Concentric vinyl grooves
-    p.setBrush(Qt::NoBrush);
-    for (int i = 1; i <= 9; ++i) {
-        const qreal gr = vinylR * (0.40 + i * 0.06);
-        p.setPen(QPen(QColor(255, 255, 255, i % 3 == 0 ? 34 : 16), 1.0));
-        p.drawEllipse(QPointF(0, 0), gr, gr);
+    // BAE GPU-rendered transparent acoustic pulse halo behind vinyl (cached per theme color)
+    const auto &motionLib = BaeMotionLibrary::instance();
+    if (motionLib.hasPulseFrames() && (m_playing || m_pulseAlpha > 0.02)) {
+        const QPixmap halo = motionLib.pulseFrameTinted(m_pulseFrame, pal.primary());
+        if (!halo.isNull()) {
+            const qreal haloSize = vinylR * 2.52;
+            p.save();
+            p.setOpacity(m_playing ? 0.72 : m_pulseAlpha * 0.5);
+            p.drawPixmap(QRectF(vinylCenter.x() - haloSize * 0.5,
+                                vinylCenter.y() - haloSize * 0.5,
+                                haloSize, haloSize),
+                         halo, QRectF(halo.rect()));
+            p.restore();
+        }
     }
-    // Center vinyl label + spindle mark
-    p.setBrush(pal.primary());
-    p.setPen(QPen(QColor(255, 255, 255, 190), 1.4));
-    p.drawEllipse(QPointF(0, 0), vinylR * 0.28, vinylR * 0.28);
-    p.setBrush(pal.canvas());
-    p.setPen(Qt::NoPen);
-    p.drawEllipse(QPointF(0, 0), vinylR * 0.065, vinylR * 0.065);
-    // Subtle tick to make rotation visually unmistakable
-    p.setPen(QPen(QColor(255, 255, 255, 210), 2.0, Qt::SolidLine, Qt::RoundCap));
-    p.drawLine(QPointF(vinylR * 0.14, 0), QPointF(vinylR * 0.24, 0));
-    p.restore();
 
-    // Album cover sleeve on left-center
+    if (!m_cachedVinylDisc.isNull()) {
+        const qreal discDim = m_cachedVinylDisc.width() / m_cachedVinylDisc.devicePixelRatio();
+        p.save();
+        p.translate(vinylCenter);
+        p.rotate(m_angle);
+        p.drawPixmap(QPointF(-discDim * 0.5, -discDim * 0.5), m_cachedVinylDisc);
+        p.restore();
+    }
+
+    // Album cover sleeve on left-center (pre-scaled & pre-clipped)
     const qreal sleeveSize = cardSize * 0.62;
-    const QRectF sleeveRect(cardRect.left() + cardSize * 0.09,
-                            cardRect.center().y() - sleeveSize * 0.48,
-                            sleeveSize, sleeveSize);
-    p.save();
-    QPainterPath sleevePath;
-    sleevePath.addRoundedRect(sleeveRect, qMax(4, pal.radiusCard - 2), qMax(4, pal.radiusCard - 2));
-    p.setClipPath(sleevePath);
-    if (!m_cover.isNull()) {
-        p.drawPixmap(sleeveRect.toRect(),
-                     m_cover.scaled(int(sleeveSize * 2), int(sleeveSize * 2),
-                                    Qt::KeepAspectRatioByExpanding, Qt::SmoothTransformation));
-    } else {
-        p.fillRect(sleeveRect, pal.canvas());
+    const QPointF sleeveTopLeft(cardRect.left() + cardSize * 0.09,
+                                cardRect.center().y() - sleeveSize * 0.48);
+    if (!m_cachedSleeve.isNull()) {
+        p.drawPixmap(sleeveTopLeft, m_cachedSleeve);
     }
-    p.restore();
-    p.setPen(QPen(pal.border(), qMax(1, pal.borderWidth)));
-    p.setBrush(Qt::NoBrush);
-    p.drawRoundedRect(sleeveRect, qMax(4, pal.radiusCard - 2), qMax(4, pal.radiusCard - 2));
 
     // Minimalist tonearm anchored at top-right of card
     const QPointF pivot(cardRect.right() - cardSize * 0.11, cardRect.top() + cardSize * 0.04);
@@ -134,6 +255,95 @@ void VinylArtworkCard::paintEvent(QPaintEvent *)
     p.setBrush(pal.primary());
     p.setPen(Qt::NoPen);
     p.drawEllipse(pivot, 5, 5);
+}
+
+// ==================== MiniVisualizerBar ====================
+
+MiniVisualizerBar::MiniVisualizerBar(QWidget *parent)
+    : QWidget(parent)
+    , m_timer(new QTimer(this))
+{
+    setFixedHeight(28);
+    m_timer->setTimerType(Qt::PreciseTimer);
+    m_timer->setInterval(24);
+    connect(m_timer, &QTimer::timeout, this, [this]() {
+        const qreal dt = m_elapsed.isValid()
+            ? std::clamp(m_elapsed.restart() / 1000.0, 0.001, 0.05)
+            : 0.024;
+        stepFrame(dt);
+        if (!isAnimating()) {
+            m_timer->stop();
+        }
+    });
+}
+
+void MiniVisualizerBar::setExternalClock(bool enabled)
+{
+    m_externalClock = enabled;
+    if (enabled) {
+        m_timer->stop();
+    } else if (isAnimating() && isVisible() && !m_timer->isActive()) {
+        m_elapsed.restart();
+        m_timer->start();
+    }
+}
+
+void MiniVisualizerBar::hideEvent(QHideEvent *event)
+{
+    QWidget::hideEvent(event);
+    m_timer->stop();
+}
+
+void MiniVisualizerBar::stepFrame(qreal dt)
+{
+    dt = std::clamp(dt, 0.001, 0.05);
+    if (m_playing) {
+        m_phase += dt * 5.8;
+        m_energy = std::min(1.0, m_energy + dt * 3.3);
+        update();
+    } else if (m_energy > 0.01) {
+        m_energy = std::max(0.0, m_energy - dt * 2.9);
+        update();
+    }
+}
+
+void MiniVisualizerBar::setPlaying(bool playing)
+{
+    m_playing = playing;
+    if (!m_externalClock && isVisible() && !m_timer->isActive()) {
+        m_elapsed.restart();
+        m_timer->start();
+    }
+    update();
+}
+
+void MiniVisualizerBar::paintEvent(QPaintEvent *)
+{
+    const StylePalette &pal = ThemeManager::instance().palette();
+    QPainter p(this);
+    p.setRenderHint(QPainter::Antialiasing, true);
+
+    constexpr int kBars = 18;
+    const qreal w = width();
+    const qreal h = height();
+    const qreal gap = 5.0;
+    const qreal barW = std::max(3.0, (w - gap * (kBars - 1)) / kBars);
+    const qreal cy = h * 0.5;
+
+    for (int i = 0; i < kBars; ++i) {
+        const qreal env = 0.45 + 0.55 * std::sin((i + 0.5) / kBars * 3.14159265);
+        const qreal wave = 0.5 + 0.5 * std::sin(m_phase * 1.2 + i * 0.65)
+                         + 0.25 * std::sin(m_phase * 2.1 - i * 0.4);
+        const qreal amp = std::clamp(wave * 0.72 * env, 0.08, 1.0);
+        const qreal bh = 4.0 + m_energy * amp * (h - 6.0);
+        const qreal x = i * (barW + gap);
+
+        QColor col = (i % 3 == 0) ? pal.secondary() : pal.primary();
+        col.setAlphaF(0.35 + 0.60 * m_energy);
+        p.setPen(Qt::NoPen);
+        p.setBrush(col);
+        p.drawRoundedRect(QRectF(x, cy - bh * 0.5, barW, bh), barW * 0.5, barW * 0.5);
+    }
 }
 
 // ==================== LyricStageCanvas ====================
@@ -278,10 +488,11 @@ void LyricStageCanvas::paintEvent(QPaintEvent *)
 
 // ==================== NowPlayingOverlay ====================
 
-NowPlayingOverlay::NowPlayingOverlay(CoverCache *coverCache, QWidget *parent)
+    NowPlayingOverlay::NowPlayingOverlay(CoverCache *coverCache, QWidget *parent)
     : QWidget(parent)
     , m_coverCache(coverCache)
     , m_slideAnim(new QVariantAnimation(this))
+    , m_stageTimer(new QTimer(this))
 {
     setAttribute(Qt::WA_StyledBackground, false);
     hide();
@@ -412,6 +623,9 @@ NowPlayingOverlay::NowPlayingOverlay(CoverCache *coverCache, QWidget *parent)
     metaRow->addWidget(m_formatBadge, 0, Qt::AlignTop);
     leftCol->addLayout(metaRow);
 
+    m_visualizer = new MiniVisualizerBar(this);
+    leftCol->addWidget(m_visualizer);
+
     center->addLayout(leftCol, 5);
 
     // Right Column: Dual Stack (Synchronized Lyrics / Doubly Linked List Queue)
@@ -448,7 +662,12 @@ NowPlayingOverlay::NowPlayingOverlay(CoverCache *coverCache, QWidget *parent)
 
     m_lyricStatusLbl = new QLabel(QStringLiteral("等待加载歌词..."), lyricPage);
     m_lyricStatusLbl->setStyleSheet(QStringLiteral("font-size: 11px; color: #6B7280; font-family:'Cascadia Mono','Consolas',monospace;"));
-    ll->addWidget(m_lyricStatusLbl);
+    auto *statusRow = new QHBoxLayout();
+    statusRow->setContentsMargins(0, 0, 0, 0);
+    statusRow->addWidget(m_lyricStatusLbl, 1, Qt::AlignBottom);
+    m_mascot = new MascotCompanionWidget(106, lyricPage);
+    statusRow->addWidget(m_mascot, 0, Qt::AlignRight | Qt::AlignBottom);
+    ll->addLayout(statusRow);
     m_rightStack->addWidget(lyricPage);
 
     // Queue Panel (F5 Doubly Linked List Playback Queue)
@@ -581,15 +800,60 @@ NowPlayingOverlay::NowPlayingOverlay(CoverCache *coverCache, QWidget *parent)
         refreshStylePills();
         update();
     };
+    m_vinylCard->setExternalClock(true);
+    m_visualizer->setExternalClock(true);
+    m_mascot->setExternalClock(true);
+    m_stageTimer->setTimerType(Qt::PreciseTimer);
+    connect(m_stageTimer, &QTimer::timeout, this, [this]() {
+        const qreal dt = m_stageClock.isValid()
+            ? std::clamp(m_stageClock.restart() / 1000.0, 0.001, 0.05)
+            : 0.016;
+        if (m_playing && m_vinylCard) {
+            m_vinylCard->stepFrame(dt);
+        }
+        if (m_visualizer && m_visualizer->isAnimating()) {
+            m_visualizer->stepFrame(dt);
+        }
+        if (m_mascot && m_mascot->isVisible()) {
+            m_mascot->stepFrame(dt);
+        }
+    });
+
     connect(&ThemeManager::instance(), &ThemeManager::styleChanged, this, refreshTheme);
     refreshTheme();
     refreshModeButtons();
 }
 
-void NowPlayingOverlay::paintEvent(QPaintEvent *)
+void NowPlayingOverlay::updateStageClock()
+{
+    if (!isVisible() || !m_open) {
+        m_stageTimer->stop();
+        return;
+    }
+    m_stageTimer->setInterval(m_playing ? 16 : 33);
+    if (!m_stageTimer->isActive()) {
+        m_stageClock.restart();
+        m_stageTimer->start();
+    }
+}
+
+void NowPlayingOverlay::showEvent(QShowEvent *event)
+{
+    QWidget::showEvent(event);
+    updateStageClock();
+}
+
+void NowPlayingOverlay::hideEvent(QHideEvent *event)
+{
+    QWidget::hideEvent(event);
+    m_stageTimer->stop();
+}
+
+void NowPlayingOverlay::paintEvent(QPaintEvent *event)
 {
     QPainter p(this);
-    StyleDecorator::paintBackground(p, rect(), ThemeManager::instance().currentStyle());
+    StyleDecorator::paintBackground(p, rect(), ThemeManager::instance().currentStyle(),
+                                    event ? event->rect() : QRect());
 }
 
 void NowPlayingOverlay::openStage(bool showQueueTabFlag)
@@ -602,6 +866,7 @@ void NowPlayingOverlay::openStage(bool showQueueTabFlag)
     setGeometry(0, parentWidget()->height(), parentWidget()->width(), parentWidget()->height());
     raise();
     show();
+    updateStageClock();
     m_slideAnim->stop();
     m_slideAnim->setStartValue(parentWidget()->height());
     m_slideAnim->setEndValue(0);
@@ -611,7 +876,9 @@ void NowPlayingOverlay::openStage(bool showQueueTabFlag)
 void NowPlayingOverlay::closeStage(bool instant)
 {
     m_open = false;
+    m_stageTimer->stop();
     m_slideAnim->stop();
+    emit stageClosed();
     if (instant || !parentWidget()) {
         hide();
         return;
@@ -678,6 +945,7 @@ void NowPlayingOverlay::setTrack(const Track &track, bool isFavorite)
         cov = ThemeManager::instance().generateFallbackCover(track.displayTitle(), track.displayArtist(), 420);
     }
     m_vinylCard->setArtwork(cov);
+    m_mascot->setCurrentTrackTitle(track.displayTitle());
     m_trackTitleLbl->setText(track.displayTitle());
     m_trackMetaLbl->setText(QStringLiteral("%1 · %2").arg(track.displayArtist(), track.displayAlbum()));
     m_formatBadge->setText(QStringLiteral("%1 · 本地音频").arg(track.formatBadge()));
@@ -689,18 +957,31 @@ void NowPlayingOverlay::setTrack(const Track &track, bool isFavorite)
 
 void NowPlayingOverlay::setPlaying(bool playing)
 {
+    m_playing = playing;
     m_vinylCard->setPlaying(playing);
+    m_visualizer->setPlaying(playing);
+    m_mascot->setPlaying(playing);
     m_playBtn->setText(playing ? QStringLiteral("❚❚") : QStringLiteral("▶"));
+    updateStageClock();
 }
 
 void NowPlayingOverlay::setPosition(qint64 posMs, qint64 durationMs)
 {
     m_durationMs = durationMs;
-    m_elapsedLbl->setText(Track::formatMs(posMs));
-    m_totalLbl->setText(Track::formatMs(durationMs));
+    const QString elapsedText = Track::formatMs(posMs);
+    if (m_elapsedLbl->text() != elapsedText) {
+        m_elapsedLbl->setText(elapsedText);
+    }
+    const QString totalText = Track::formatMs(durationMs);
+    if (m_totalLbl->text() != totalText) {
+        m_totalLbl->setText(totalText);
+    }
     if (durationMs > 0) {
-        m_progressSlider->setValue(qBound(0, int((posMs * 1000) / durationMs), 1000));
-    } else {
+        const int targetVal = qBound(0, int((posMs * 1000) / durationMs), 1000);
+        if (m_progressSlider->value() != targetVal) {
+            m_progressSlider->setValue(targetVal);
+        }
+    } else if (m_progressSlider->value() != 0) {
         m_progressSlider->setValue(0);
     }
     m_lyricCanvas->setPositionMs(posMs);
@@ -759,14 +1040,26 @@ void NowPlayingOverlay::setQueue(const QVector<Track> &tracks, int currentIndex)
         auto *up = new QPushButton(QStringLiteral("↑"), row);
         up->setFixedSize(26, 24);
         up->setEnabled(i > 0);
-        connect(up, &QPushButton::clicked, this, [this, i]() { emit moveQueueItemRequested(i, i - 1); });
+        connect(up, &QPushButton::clicked, this, [this, i]() {
+            QMetaObject::invokeMethod(this, [this, i]() {
+                emit moveQueueItemRequested(i, i - 1);
+            }, Qt::QueuedConnection);
+        });
         auto *dn = new QPushButton(QStringLiteral("↓"), row);
         dn->setFixedSize(26, 24);
         dn->setEnabled(i + 1 < tracks.size());
-        connect(dn, &QPushButton::clicked, this, [this, i]() { emit moveQueueItemRequested(i, i + 1); });
+        connect(dn, &QPushButton::clicked, this, [this, i]() {
+            QMetaObject::invokeMethod(this, [this, i]() {
+                emit moveQueueItemRequested(i, i + 1);
+            }, Qt::QueuedConnection);
+        });
         auto *rm = new QPushButton(QStringLiteral("×"), row);
         rm->setFixedSize(26, 24);
-        connect(rm, &QPushButton::clicked, this, [this, i]() { emit removeQueueItemRequested(i); });
+        connect(rm, &QPushButton::clicked, this, [this, i]() {
+            QMetaObject::invokeMethod(this, [this, i]() {
+                emit removeQueueItemRequested(i);
+            }, Qt::QueuedConnection);
+        });
 
         rl->addWidget(num);
         rl->addWidget(lbl, 1);

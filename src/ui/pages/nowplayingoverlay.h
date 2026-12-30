@@ -6,7 +6,9 @@
 #include "core/playback/playqueue.h"
 #include "ui/theme/thememanager.h"
 #include "ui/widgets/clickablebarslider.h"
+#include "ui/widgets/mascotcompanionwidget.h"
 
+#include <QElapsedTimer>
 #include <QLabel>
 #include <QListWidget>
 #include <QPoint>
@@ -24,15 +26,56 @@ public:
     void setArtwork(const QPixmap &cover);
     void setPlaying(bool playing);
     void setAngle(qreal deg) { m_angle = deg; update(); }
+    void setPulseFrame(int f) { m_pulseFrame = f; update(); }
+    void setExternalClock(bool enabled);
+    void stepFrame(qreal dt);
 
 protected:
     void paintEvent(QPaintEvent *event) override;
+    void hideEvent(QHideEvent *event) override;
 
 private:
+    void ensureCaches(qreal cardSize, qreal dpr, const StylePalette &pal);
+
     QPixmap m_cover;
+    QPixmap m_cachedVinylDisc;
+    QPixmap m_cachedSleeve;
+    qreal m_cachedCardSize = 0.0;
+    qreal m_cachedDpr = 0.0;
+    ArtStyle m_cachedStyle = ArtStyle::Memphis;
+    quint64 m_coverRevision = 0;
+    quint64 m_cachedCoverRevision = 0;
     QTimer *m_timer = nullptr;
+    QElapsedTimer m_elapsed;
     qreal m_angle = 0.0;
+    int m_pulseFrame = 0;
+    qreal m_pulseTick = 0.0;
+    qreal m_pulseAlpha = 0.0;
     bool m_playing = false;
+    bool m_externalClock = false;
+};
+
+class MiniVisualizerBar : public QWidget {
+    Q_OBJECT
+public:
+    explicit MiniVisualizerBar(QWidget *parent = nullptr);
+    void setPlaying(bool playing);
+    void setPhase(qreal phase) { m_phase = phase; update(); }
+    void setExternalClock(bool enabled);
+    bool isAnimating() const { return m_playing || m_energy > 0.01; }
+    void stepFrame(qreal dt);
+
+protected:
+    void paintEvent(QPaintEvent *event) override;
+    void hideEvent(QHideEvent *event) override;
+
+private:
+    QTimer *m_timer = nullptr;
+    QElapsedTimer m_elapsed;
+    qreal m_phase = 0.0;
+    qreal m_energy = 0.0;
+    bool m_playing = false;
+    bool m_externalClock = false;
 };
 
 class LyricStageCanvas : public QWidget {
@@ -97,21 +140,28 @@ signals:
     void removeQueueItemRequested(int index);
     void moveQueueItemRequested(int fromIndex, int toIndex);
     void clearQueueRequested();
+    void stageClosed();
 
 protected:
     void paintEvent(QPaintEvent *event) override;
+    void showEvent(QShowEvent *event) override;
+    void hideEvent(QHideEvent *event) override;
 
 private:
     void refreshModeButtons();
     void refreshStylePills();
+    void updateStageClock();
 
     CoverCache *m_coverCache = nullptr;
     bool m_open = false;
     bool m_showQueue = false;
+    bool m_playing = false;
     qint64 m_durationMs = 0;
     Track m_track;
     ArtStyle m_activeStyle = ArtStyle::Memphis;
     QVariantAnimation *m_slideAnim = nullptr;
+    QTimer *m_stageTimer = nullptr;
+    QElapsedTimer m_stageClock;
 
     QLabel *m_styleBadge = nullptr;
     QVector<QPair<ArtStyle, QPushButton *>> m_styleButtons;
@@ -120,6 +170,8 @@ private:
     QPushButton *m_queueTabBtn = nullptr;
 
     VinylArtworkCard *m_vinylCard = nullptr;
+    MiniVisualizerBar *m_visualizer = nullptr;
+    MascotCompanionWidget *m_mascot = nullptr;
     QLabel *m_trackTitleLbl = nullptr;
     QLabel *m_trackMetaLbl = nullptr;
     QLabel *m_formatBadge = nullptr;
