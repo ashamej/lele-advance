@@ -1,5 +1,6 @@
 #include "ui/widgets/styledecorator.h"
 
+#include <QPaintDevice>
 #include <QPainter>
 #include <QPainterPath>
 
@@ -18,11 +19,35 @@ QPixmap StyleDecorator::loadTexture(const QString &resourcePath)
     return pm;
 }
 
-void StyleDecorator::paintBackground(QPainter &painter, const QRect &rect, ArtStyle style)
+QPixmap StyleDecorator::renderCachedBackground(const QSize &logicalSize, qreal dpr, ArtStyle style)
 {
+    static QHash<QString, QPixmap> bgCache;
+    const int dprKey = qRound(dpr * 100.0);
+    const QString key = QStringLiteral("%1_%2x%3_%4")
+                            .arg(static_cast<int>(style))
+                            .arg(logicalSize.width())
+                            .arg(logicalSize.height())
+                            .arg(dprKey);
+    auto it = bgCache.constFind(key);
+    if (it != bgCache.constEnd()) {
+        return it.value();
+    }
+    if (bgCache.size() >= 6) {
+        bgCache.clear();
+    }
+
+    const int pxW = qMax(1, qRound(logicalSize.width() * dpr));
+    const int pxH = qMax(1, qRound(logicalSize.height() * dpr));
+    QPixmap pm(pxW, pxH);
+    pm.setDevicePixelRatio(dpr);
+    pm.fill(Qt::transparent);
+
+    const QRect rect(0, 0, logicalSize.width(), logicalSize.height());
     const StylePalette &p = ThemeManager::paletteFor(style);
-    painter.save();
+
+    QPainter painter(&pm);
     painter.setRenderHint(QPainter::Antialiasing, true);
+    painter.setRenderHint(QPainter::SmoothPixmapTransform, true);
     painter.fillRect(rect, p.canvas());
 
     if (!p.textureResource.isEmpty()) {
@@ -33,8 +58,8 @@ void StyleDecorator::paintBackground(QPainter &painter, const QRect &rect, ArtSt
             const qreal scale = qMax(sx, sy);
             const int drawW = qRound(tex.width() * scale);
             const int drawH = qRound(tex.height() * scale);
-            const int dx = rect.x() + (rect.width() - drawW) / 2;
-            const int dy = rect.y() + (rect.height() - drawH) / 2;
+            const int dx = (rect.width() - drawW) / 2;
+            const int dy = (rect.height() - drawH) / 2;
             painter.setOpacity(style == ArtStyle::Memphis ? 0.90 : 0.96);
             painter.drawPixmap(QRect(dx, dy, drawW, drawH), tex);
             painter.setOpacity(1.0);
@@ -80,5 +105,26 @@ void StyleDecorator::paintBackground(QPainter &painter, const QRect &rect, ArtSt
         painter.drawPath(tri);
     }
 
-    painter.restore();
+    painter.end();
+    bgCache.insert(key, pm);
+    return pm;
+}
+
+void StyleDecorator::paintBackground(QPainter &painter, const QRect &rect, ArtStyle style,
+                                     const QRect &dirtyRect)
+{
+    if (rect.isEmpty()) {
+        return;
+    }
+    const qreal dpr = painter.device() ? painter.device()->devicePixelRatioF() : 1.0;
+    const QPixmap cached = renderCachedBackground(rect.size(), dpr, style);
+    const QRect clip = dirtyRect.isValid() ? dirtyRect.intersected(rect) : rect;
+    if (clip.isEmpty()) {
+        return;
+    }
+    const QRectF srcRect((clip.x() - rect.x()) * dpr,
+                         (clip.y() - rect.y()) * dpr,
+                         clip.width() * dpr,
+                         clip.height() * dpr);
+    painter.drawPixmap(clip, cached, srcRect);
 }

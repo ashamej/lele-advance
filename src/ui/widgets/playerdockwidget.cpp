@@ -226,11 +226,20 @@ void PlayerDockWidget::setPlaying(bool playing)
 void PlayerDockWidget::setPosition(qint64 posMs, qint64 durationMs)
 {
     m_durationMs = durationMs;
-    m_elapsedLbl->setText(Track::formatMs(posMs));
-    m_totalLbl->setText(Track::formatMs(durationMs));
+    const QString elapsedText = Track::formatMs(posMs);
+    if (m_elapsedLbl->text() != elapsedText) {
+        m_elapsedLbl->setText(elapsedText);
+    }
+    const QString totalText = Track::formatMs(durationMs);
+    if (m_totalLbl->text() != totalText) {
+        m_totalLbl->setText(totalText);
+    }
     if (durationMs > 0) {
-        m_progressSlider->setValue(qBound(0, int((posMs * 1000) / durationMs), 1000));
-    } else {
+        const int targetVal = qBound(0, int((posMs * 1000) / durationMs), 1000);
+        if (m_progressSlider->value() != targetVal) {
+            m_progressSlider->setValue(targetVal);
+        }
+    } else if (m_progressSlider->value() != 0) {
         m_progressSlider->setValue(0);
     }
 }
